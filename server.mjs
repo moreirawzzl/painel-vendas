@@ -129,7 +129,7 @@ http.createServer(async (req, res) => {
       if (!customer) return send(401, { error: 'Entre na sua conta para ver seus pedidos.' });
       const orders = db.orders.filter(o => o.customerId === customer.id).sort((a,b) => b.at-a.at).map(o => ({
         code: o.code, title: o.title, price: o.price, status: o.status, at: o.at, paidAt: o.paidAt || null,
-        expiresAt: o.expiresAt || o.at + ORDER_TTL, pixKey: o.status === 'pendente' ? (o.pixKey || db.pix) : null,
+        expiresAt: o.expiresAt || o.at + ORDER_TTL, pixKey: o.status === 'pendente' && (o.pixKey || db.pix) !== 'CONFIGURE-SUA-CHAVE-PIX' ? (o.pixKey || db.pix) : null,
         delivery: o.status === 'pago' ? (db.products.find(p => p.id === o.product)?.delivery || null) : null
       }));
       return send(200, { orders });
