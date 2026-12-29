@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const DB = 'data/db.json', SUPPORT = '5511978986345', ORDER_TTL = 30 * 60 * 1000;
+const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 fs.mkdirSync('data', { recursive: true });
@@ -12,6 +12,8 @@ const db = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {
   products: [{ id: 'p1', title: 'Produto de exemplo', word: 'exemplo', price: 2990, delivery: 'Seu link aqui', frames: [],
     text: '#f4f7fb', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }]
 };
+db.customers ??= [];
+db.customerSessions ??= [];
 const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB); };
 if (db.products.length === 1 && db.products[0].title === 'Produto de exemplo') db.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
@@ -31,6 +33,41 @@ const totp = (secret, step) => {
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
 };
 const secret = () => [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('');
+const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const hashPassword = (password, salt = rnd(16)) => ({
+  salt,
+  hash: crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')
+});
+const passwordMatches = (password, account) => {
+  try {
+    const candidate = crypto.scryptSync(password, account.passwordSalt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+    const saved = Buffer.from(account.passwordHash, 'hex');
+    return saved.length === candidate.length && crypto.timingSafeEqual(saved, candidate);
+  } catch { return false; }
+};
+const customerToken = req => /(?:^|; )kz_customer=([a-f0-9]{64})(?:;|$)/i.exec(req.headers.cookie || '')?.[1] || '';
+const customerForRequest = req => {
+  const token = customerToken(req);
+  if (!token) return null;
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const session = db.customerSessions.find(item => item.tokenHash === tokenHash && item.expiresAt > Date.now());
+  if (!session) return null;
+  const account = db.customers.find(item => item.id === session.customerId);
+  return account ? { id: account.id, email: account.email, createdAt: account.createdAt, tokenHash } : null;
+};
+const startCustomerSession = (res, account) => {
+  const token = rnd(32), now = Date.now();
+  db.customerSessions = db.customerSessions.filter(item => item.expiresAt > now);
+  db.customerSessions.push({
+    tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+    customerId: account.id, createdAt: now, expiresAt: now + CUSTOMER_SESSION_TTL
+  });
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  save();
+  return { 'set-cookie': 'kz_customer=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
+};
+const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt });
+
 const okTotp = (a, code) => { const s = Math.floor(Date.now() / 3e4); return [s - 1, s, s + 1].some(x => totp(a.totp, x) === code); };
 for (const a of db.admins) if (!a.ok) a.totp = secret();
 save();
@@ -85,6 +122,18 @@ http.createServer(async (req, res) => {
     }
     const admin = sessions.get(/sid=(\w+)/.exec(req.headers.cookie || '')?.[1]);
     const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
+    const customer = customerForRequest(req);
+    if (req.method === 'GET' && path === '/api/me')
+      return send(200, { user: customer ? { id: customer.id, email: customer.email, createdAt: customer.createdAt } : null });
+    if (req.method === 'GET' && path === '/api/my-orders') {
+      if (!customer) return send(401, { error: 'Entre na sua conta para ver seus pedidos.' });
+      const orders = db.orders.filter(o => o.customerId === customer.id).sort((a,b) => b.at-a.at).map(o => ({
+        code: o.code, title: o.title, price: o.price, status: o.status, at: o.at, paidAt: o.paidAt || null,
+        expiresAt: o.expiresAt || o.at + ORDER_TTL, pixKey: o.status === 'pendente' ? (o.pixKey || db.pix) : null,
+        delivery: o.status === 'pago' ? (db.products.find(p => p.id === o.product)?.delivery || null) : null
+      }));
+      return send(200, { orders });
+    }
     if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null });
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
@@ -92,6 +141,31 @@ http.createServer(async (req, res) => {
     }
     if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return send(404, { error: 'Nada aqui' });
     const b = await body(req);
+    if (path === '/api/customer/register' || path === '/api/customer/login') {
+      if (limit(ip + 'customer-auth', 12, 10 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
+      const email = String(b.email || '').trim().toLowerCase();
+      const password = String(b.password || '');
+      if (!emailPattern.test(email) || email.length > 254) return send(400, { error: 'Informe um e-mail válido.' });
+      if (path === '/api/customer/register') {
+        if (password.length < 8 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 8 e 128 caracteres.' });
+        if (db.customers.some(item => item.email === email)) return send(409, { error: 'Este e-mail já tem uma conta. Entre com sua senha.' });
+        const credentials = hashPassword(password);
+        const account = { id: crypto.randomUUID(), email, passwordSalt: credentials.salt, passwordHash: credentials.hash, createdAt: Date.now() };
+        db.customers.push(account);
+        return send(201, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
+      }
+      const account = db.customers.find(item => item.email === email);
+      if (!account || !passwordMatches(password, account)) return send(401, { error: 'E-mail ou senha incorretos.' });
+      return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
+    }
+    if (path === '/api/customer/logout') {
+      const tokenHash = customer?.tokenHash;
+      if (tokenHash) {
+        db.customerSessions = db.customerSessions.filter(item => item.tokenHash !== tokenHash);
+        save();
+      }
+      return send(200, {}, 'application/json', { 'set-cookie': 'kz_customer=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+    }
     if (path === '/api/event') {
       if (!['view', 'click'].includes(b.type) || !db.products.some(p => p.id === b.id)) return send(400, {});
       const hash = crypto.createHmac('sha256', db.secret).update(ip).digest('hex').slice(0, 16);
@@ -100,13 +174,14 @@ http.createServer(async (req, res) => {
       return send(200, {});
     }
     if (path === '/api/buy') {
+      if (!customer) return send(401, { error: 'Entre ou crie uma conta para continuar a compra.' });
       if (limit(ip + 'buy', 5, 6e5)) return send(429, { error: 'Aguarde alguns minutos' });
       const p = db.products.find(p => p.id === b.id);
       if (!p) return send(404, { error: 'Produto não existe' });
       const code = 'KZ-' + rnd(4).toUpperCase(), token = rnd(16);
       const at = Date.now();
-      db.orders.push({ code, token, product: p.id, title: p.title, price: p.price, status: 'pendente', at, expiresAt: at + ORDER_TTL }); save();
-      return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT, expiresAt: at + ORDER_TTL });
+      db.orders.push({ code, token, customerId: customer.id, product: p.id, title: p.title, price: p.price, pixKey: db.pix, status: 'pendente', at, expiresAt: at + ORDER_TTL }); save();
+      return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT, botNumber: BOT_CONFIRM, expiresAt: at + ORDER_TTL });
     }
     if (path === '/api/login' || path === '/api/google') {
       if (limit(ip + 'login', 10, 3e5)) return send(429, { error: 'Muitas tentativas. Aguarde 5 minutos.' });
