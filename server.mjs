@@ -85,6 +85,13 @@ const adminSessionForRequest = req => {
 };
 const authLimit = (key, max, windowMs) => {
   const now = Date.now(), rows = (db.authAttempts[key] || []).filter(t => now - t < windowMs);
+  if (Object.keys(db.authAttempts).length > 5000) {
+    for (const [storedKey, timestamps] of Object.entries(db.authAttempts)) {
+      if (!Array.isArray(timestamps) || !timestamps.length || now - timestamps[timestamps.length - 1] > 24 * 60 * 60 * 1000) delete db.authAttempts[storedKey];
+    }
+    const keys = Object.keys(db.authAttempts);
+    if (keys.length > 5000) for (const staleKey of keys.slice(0, keys.length - 4500)) delete db.authAttempts[staleKey];
+  }
   if (rows.length >= max) { db.authAttempts[key] = rows; save(); return true; }
   rows.push(now); db.authAttempts[key] = rows; save(); return false;
 };
@@ -172,7 +179,7 @@ const totp = (secret, step) => {
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
 };
 const secret = () => [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('');
-const emailPattern = /^[^\\s@]+@[^\\s@]+\.[^\\s@]+$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const hashPassword = (password, salt = rnd(16)) => ({
   salt,
   hash: crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')
@@ -377,9 +384,10 @@ http.createServer(async (req, res) => {
     if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return send(404, { error: 'Nada aqui' });
     const b = await body(req);
     if (path === '/api/customer/register' || path === '/api/customer/login') {
-      if (limit(ip + 'customer-auth', 12, 10 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
       const email = String(b.email || '').trim().toLowerCase();
       const password = String(b.password || '');
+      if (authLimit('customer-ip:' + sha256(ip), 12, 10 * 60 * 1000) || authLimit('customer-email:' + sha256(email), 8, 10 * 60 * 1000))
+        return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
       if (!emailPattern.test(email) || email.length > 254) return send(400, { error: 'Informe um e-mail válido.' });
       if (path === '/api/customer/register') {
         if (password.length < 12 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 12 e 128 caracteres.' });
