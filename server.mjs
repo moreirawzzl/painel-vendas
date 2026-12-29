@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const DB = 'data/db.json', SUPPORT = '5511978912732';
+const DB = 'data/db.json', SUPPORT = '5511978912732', ORDER_TTL = 30 * 60 * 1000;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 fs.mkdirSync('data', { recursive: true });
@@ -42,6 +42,18 @@ const body = req => new Promise((ok, no) => {
 const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff';
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v);
 const pub = ({ delivery, ...p }) => ({ ...p, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
+const expirePendingOrders = () => {
+  const now = Date.now();
+  let changed = false;
+  for (const order of db.orders) {
+    if (order.status === 'pendente' && now >= (order.expiresAt || order.at + ORDER_TTL)) {
+      order.status = 'expirado';
+      order.expiredAt = now;
+      changed = true;
+    }
+  }
+  if (changed) save();
+};
 
 function stats() {
   const now = Date.now(), sp = new Date(now - 3 * 36e5);
@@ -64,11 +76,12 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && ['/', '/admin'].includes(path))
       return send(200, fs.readFileSync(path === '/' ? 'public/index.html' : 'public/admin.html'), 'text/html');
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
+    expirePendingOrders();
     if (req.method === 'GET' && path === '/api/products') return send(200, db.products.map(pub));
     if (req.method === 'GET' && path === '/api/order') {
       const o = db.orders.find(o => o.code === url.searchParams.get('code') && o.token === url.searchParams.get('token'));
       if (!o) return send(404, { error: 'Não encontrado' });
-      return send(200, { status: o.status, delivery: o.status === 'pago' ? db.products.find(p => p.id === o.product)?.delivery : null });
+      return send(200, { status: o.status, expiresAt: o.expiresAt || o.at + ORDER_TTL, delivery: o.status === 'pago' ? db.products.find(p => p.id === o.product)?.delivery : null });
     }
     const admin = sessions.get(/sid=(\w+)/.exec(req.headers.cookie || '')?.[1]);
     const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
@@ -91,7 +104,8 @@ http.createServer(async (req, res) => {
       const p = db.products.find(p => p.id === b.id);
       if (!p) return send(404, { error: 'Produto não existe' });
       const code = 'KZ-' + rnd(4).toUpperCase(), token = rnd(16);
-      db.orders.push({ code, token, product: p.id, title: p.title, price: p.price, status: 'pendente', at: Date.now() }); save();
+      const at = Date.now();
+      db.orders.push({ code, token, product: p.id, title: p.title, price: p.price, status: 'pendente', at, expiresAt: at + ORDER_TTL }); save();
       return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT });
     }
     if (path === '/api/login' || path === '/api/google') {
