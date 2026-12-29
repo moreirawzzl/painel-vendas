@@ -2,10 +2,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
+const DB = 'data/db.json', VIDEO_DIR = 'data/videos', MAX_VIDEO_BYTES = 200 * 1024 * 1024, SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 fs.mkdirSync('data', { recursive: true });
+fs.mkdirSync(VIDEO_DIR, { recursive: true });
 const db = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {
   secret: rnd(32), pix: 'CONFIGURE-SUA-CHAVE-PIX', orders: [], events: {},
   admins: [{ user: 'dono', pass: rnd(8), totp: [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('') }],
@@ -77,8 +78,12 @@ const body = req => new Promise((ok, no) => {
   req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { no(e); } });
 });
 const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff';
+const requireSafeVideoPath = filename => {
+  if (typeof filename !== 'string' || !/^[a-f0-9-]+\\.(mp4|mov|webm)$/.test(filename)) return null;
+  return require('node:path').join(VIDEO_DIR, filename);
+};
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v);
-const pub = ({ delivery, ...p }) => ({ ...p, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
+const pub = ({ delivery, videoFile, ...p }) => ({ ...p, videoUrl: videoFile ? '/media/' + encodeURIComponent(p.id) : null, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
 const expirePendingOrders = () => {
   const now = Date.now();
   let changed = false;
@@ -112,6 +117,35 @@ http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && ['/', '/admin'].includes(path))
       return send(200, fs.readFileSync(path === '/' ? 'public/index.html' : 'public/admin.html'), 'text/html');
+    if (req.method === 'GET' && path.startsWith('/media/')) {
+      let productId;
+      try { productId = decodeURIComponent(path.slice('/media/'.length)); } catch { return send(404, { error: 'Vídeo não encontrado' }); }
+      const product = db.products.find(item => item.id === productId && item.videoFile);
+      if (!product) return send(404, { error: 'Vídeo não encontrado' });
+      const filePath = requireSafeVideoPath(product.videoFile);
+      if (!filePath || !fs.existsSync(filePath)) return send(404, { error: 'Vídeo não encontrado' });
+      const stat = fs.statSync(filePath);
+      const ext = product.videoFile.split('.').pop();
+      const mime = ({ mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' })[ext] || 'application/octet-stream';
+      const headers = { 'content-type': mime, 'accept-ranges': 'bytes', 'content-length': stat.size,
+        'content-disposition': 'inline', 'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
+      if (req.headers.range) {
+        const match = /^bytes=(\\d*)-(\\d*)$/.exec(req.headers.range);
+        if (!match) return send(416, { error: 'Intervalo inválido' }, 'application/json', { 'content-range': 'bytes */' + stat.size });
+        let start = match[1] ? Number(match[1]) : Math.max(0, stat.size - Number(match[2]));
+        let end = match[2] && match[1] ? Number(match[2]) : stat.size - 1;
+        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= stat.size)
+          return send(416, { error: 'Intervalo inválido' }, 'application/json', { 'content-range': 'bytes */' + stat.size });
+        end = Math.min(end, stat.size - 1);
+        res.writeHead(206, { ...headers, 'content-length': end - start + 1, 'content-range': 'bytes ' + start + '-' + end + '/' + stat.size });
+        if (req.method === 'HEAD') return res.end();
+        return fs.createReadStream(filePath, { start, end }).pipe(res);
+      }
+      res.writeHead(200, headers);
+      if (req.method === 'HEAD') return res.end();
+      return fs.createReadStream(filePath).pipe(res);
+    }
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
     expirePendingOrders();
     if (req.method === 'GET' && path === '/api/products') return send(200, db.products.map(pub));
@@ -122,6 +156,61 @@ http.createServer(async (req, res) => {
     }
     const admin = sessions.get(/sid=(\w+)/.exec(req.headers.cookie || '')?.[1]);
     const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
+
+    if (req.method === 'POST' && path === '/api/product-video') {
+      if (!logged) return send(401, { error: 'Entre no painel para enviar o vídeo.' });
+      const productId = String(url.searchParams.get('productId') || '');
+      const product = db.products.find(item => item.id === productId);
+      if (!product) return send(404, { error: 'Produto não encontrado. Salve o anúncio antes de enviar o vídeo.' });
+      const mime = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
+      const ext = ({ 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' })[mime];
+      if (!ext) return send(415, { error: 'Use um vídeo MP4, MOV ou WEBM.' });
+      const filename = crypto.randomUUID() + '.' + ext;
+      const tempName = filename + '.upload';
+      const finalPath = requireSafeVideoPath(filename);
+      const tempPath = require('node:path').join(VIDEO_DIR, tempName);
+      let bytes = 0, failed = false, responded = false;
+      const output = fs.createWriteStream(tempPath, { flags: 'wx' });
+      const fail = (code, message) => {
+        if (responded) return;
+        responded = true;
+        try { fs.unlinkSync(tempPath); } catch {}
+        if (!res.headersSent && !res.destroyed) send(code, { error: message });
+      };
+      req.on('data', chunk => {
+        bytes += chunk.length;
+        if (bytes > MAX_VIDEO_BYTES && !failed) {
+          failed = true;
+          output.destroy();
+          req.destroy();
+          fail(413, 'O vídeo ultrapassa o limite de 200 MB.');
+        }
+      });
+      output.on('error', () => { if (!failed) fail(500, 'Falha ao salvar o vídeo.'); });
+      output.on('finish', () => {
+        if (failed || responded) return;
+        try {
+          const handle = fs.openSync(tempPath, 'r'), header = Buffer.alloc(16);
+          const count = fs.readSync(handle, header, 0, 16, 0); fs.closeSync(handle);
+          const mp4 = count >= 12 && header.toString('ascii', 4, 8) === 'ftyp';
+          const webm = count >= 4 && header.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+          if (!(mp4 || webm) || (ext === 'webm' && !webm) || (ext !== 'webm' && !mp4)) return fail(415, 'O arquivo não parece ser um vídeo ' + ext.toUpperCase() + ' válido.');
+          fs.renameSync(tempPath, finalPath);
+          const old = product.videoFile;
+          product.videoFile = filename;
+          save();
+          if (old && old !== filename) {
+            const oldPath = requireSafeVideoPath(old);
+            if (oldPath && fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+          }
+          responded = true;
+          send(200, { videoUrl: '/media/' + encodeURIComponent(product.id), size: bytes });
+        } catch { fail(500, 'Não foi possível finalizar o envio do vídeo.'); }
+      });
+      req.on('aborted', () => { failed = true; output.destroy(); fail(400, 'Envio interrompido.'); });
+      req.pipe(output);
+      return;
+    }
     const customer = customerForRequest(req);
     if (req.method === 'GET' && path === '/api/me')
       return send(200, { user: customer ? { id: customer.id, email: customer.email, createdAt: customer.createdAt } : null });
@@ -210,9 +299,11 @@ http.createServer(async (req, res) => {
     }
     if (path === '/api/confirm' && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto' });
     if (path === '/api/product') {
+      const existing = db.products.find(item => item.id === b.id);
       const p = { id: b.id || 'p' + rnd(4), title: String(b.title).slice(0, 80), word: String(b.word || '').slice(0, 30),
+        description: String(b.description || '').slice(0, 3000),
         price: Math.max(1, Math.round(Number(b.price)) || 1), delivery: String(b.delivery || '').slice(0, 1000),
-        frames: (b.frames || []).filter(img).slice(0, 8) };
+        frames: (b.frames || []).filter(img).slice(0, 8), ...(existing?.videoFile ? { videoFile: existing.videoFile } : {}) };
       for (const k of ['text', 'wordColor', 'bg', 'border', 'bar']) p[k] = color(b[k]);
       const i = db.products.findIndex(x => x.id === p.id);
       if (i < 0) db.products.push(p); else db.products[i] = p;
@@ -223,7 +314,7 @@ http.createServer(async (req, res) => {
       Object.assign(o, { status: 'pago', paidAt: Date.now(), by: admin.user, receipt: b.receipt });
     } else if (path === '/api/pix') db.pix = String(b.pix).slice(0, 200);
     else return send(404, {});
-    save(); send(200, {});
+    save(); send(200, path === '/api/product' ? { id: db.products.find(item => item.id === b.id)?.id || b.id } : {});
   } catch { send(400, { error: 'Requisição inválida' }); }
 }).listen(Number(process.env.PORT) || 3000, process.env.HOST || '0.0.0.0', () => {
   const port = Number(process.env.PORT) || 3000;
