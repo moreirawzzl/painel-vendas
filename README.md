@@ -7,17 +7,19 @@ Loja e painel administrativo em Node.js, com armazenamento persistente local em 
 Requer Node.js 18 ou superior.
 
 ```bash
+npm install
 npm start
 ```
 
 Loja: http://localhost:3000  
+Login da equipe: http://localhost:3000/login  
 Painel administrativo: http://localhost:3000/admin
 
 Na primeira inicialização, o terminal mostra o usuário `dono` e uma senha aleatória. Entre no painel e conclua a configuração do autenticador de dois fatores (2FA). Configure a chave Pix antes de receber pedidos.
 
 ## Conta do cliente e pedidos
 
-O cliente precisa criar uma conta ou entrar com e-mail e senha antes de comprar. A senha é armazenada como hash com scrypt; o site não grava a senha em texto puro.
+O cliente precisa criar uma conta ou entrar com e-mail e senha antes de comprar. Novas senhas são armazenadas com Argon2id. Contas antigas com hash scrypt são migradas automaticamente para Argon2id após o próximo login correto.
 
 A área **Entrar / Meus pedidos** mostra o histórico associado à conta, com código, data, valor, status, chave Pix e entrega quando aprovada. Os pedidos não ficam mais no armazenamento do navegador.
 
@@ -57,13 +59,13 @@ Também pode usar um arquivo `.env` privado, pois o projeto carrega `dotenv`. **
 
 Na primeira inicialização/migração, a senha aleatória inicial do usuário `dono` é exibida no log uma única vez. Copie-a e guarde-a. Senhas administrativas legadas são migradas para Argon2id; segredos TOTP antigos são criptografados com AES-256-GCM quando a chave estiver configurada.
 
-As sessões administrativas passam a ser persistidas somente como hashes de tokens aleatórios, expiram em 8 horas e podem ser revogadas ao sair. Em produção, o cookie usa o prefixo `__Host-`, `HttpOnly`, `Secure` e `SameSite=Strict`. A autenticação limita tentativas, vincula o desafio 2FA ao cliente que iniciou o login e impede reutilizar o mesmo passo TOTP.
+As sessões administrativas são persistidas somente como hashes de tokens aleatórios, expiram em 8 horas e podem ser revogadas individualmente ou em todos os dispositivos. Em produção, o cookie usa o prefixo `__Host-`, `HttpOnly`, `Secure` e `SameSite=Strict`. A autenticação limita tentativas, vincula o desafio 2FA ao IP e navegador que iniciou o login e impede reutilizar o mesmo passo TOTP. Na aba **Segurança**, o administrador pode alterar sua senha com reautenticação TOTP; a operação encerra todas as sessões.
 
 ### Atualização
 
 Após atualizar o código, rode `npm install` para instalar as dependências de segurança e configure as variáveis acima no painel de hospedagem. Não apague nem substitua `data/db.json`; ele contém os usuários, pedidos e as sessões persistentes. O servidor bloqueia o login administrativo quando a chave de criptografia não está configurada.
 
-**Limite arquitetural atual:** os dados continuam em JSON local e o rate limit persistente é adequado a uma única instância do servidor. Para múltiplas instâncias ou alta disponibilidade, é necessário migrar autenticação e rate limit para banco de dados compartilhado/Redis. O login dos clientes da loja é separado do login administrativo; o 2FA descrito acima é obrigatório para a equipe.
+**Limite arquitetural atual:** os dados continuam em JSON local e o rate limit persistente é adequado a uma única instância do servidor. Para múltiplas instâncias ou alta disponibilidade, é necessário migrar autenticação e rate limit para banco de dados compartilhado/Redis. O login dos clientes da loja é separado do login administrativo; o 2FA descrito acima é obrigatório para a equipe. O cadastro de clientes ainda não possui confirmação de e-mail nem 2FA opcional; não apresente esses recursos como disponíveis.
 
 ## Dados e segredos
 
