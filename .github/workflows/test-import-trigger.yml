@@ -1,0 +1,14 @@
+name: Test import trigger
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".temporary/test-workflow.txt"
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check
+        run: echo "workflow trigger OK"
