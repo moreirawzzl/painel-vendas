@@ -8,7 +8,7 @@ import path from 'node:path';
 const DB = 'data/db.json', VIDEO_DIR = 'data/videos', MAX_VIDEO_BYTES = 200 * 1024 * 1024, SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-fs.mkdirSync('data', { recursive: true });
+fs.mkdirSync('data', { recursive: true, mode: 0o700 });
 fs.mkdirSync(VIDEO_DIR, { recursive: true });
 const db = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {
   secret: rnd(32), pix: 'CONFIGURE-SUA-CHAVE-PIX', orders: [], events: {},
@@ -450,6 +450,21 @@ http.createServer(async (req, res) => {
       return send(200, { recoveryCodes: result.recoveryCodes, showRecoveryCodes: result.recoveryCodes.length > 0 }, 'application/json', { 'set-cookie': result.cookie });
     }
     if (!logged) return send(401, { error: 'Entre' });
+    if (path === '/api/change-password') {
+      const account = db.admins.find(item => item.user === admin.user);
+      if (!account?.passwordHash) return send(400, { error: 'Esta conta utiliza login Google e não possui senha local.' });
+      const current = String(b.currentPassword || '');
+      const next = String(b.newPassword || '');
+      if (next.length < 12 || next.length > 128) return send(400, { error: 'A nova senha precisa ter entre 12 e 128 caracteres.' });
+      let currentValid = false;
+      try { currentValid = await argon2.verify(account.passwordHash, current); } catch {}
+      if (!currentValid) return send(401, { error: 'Senha atual incorreta.' });
+      if (!okTotp(account, String(b.otp || ''))) { save(); return send(401, { error: 'Código 2FA inválido ou já utilizado.' }); }
+      account.passwordHash = await argon2.hash(next, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+      db.adminSessions = db.adminSessions.filter(item => item.user !== admin.user);
+      save();
+      return send(200, { changed: true }, 'application/json', { 'set-cookie': clearAdminCookie() });
+    }
     if (path === '/api/logout') { db.adminSessions = db.adminSessions.filter(item => item.tokenHash !== admin.tokenHash); save(); return send(200, {}, 'application/json', { 'set-cookie': clearAdminCookie() }); }
     if (path === '/api/logout-all') { db.adminSessions = db.adminSessions.filter(item => item.user !== admin.user); save(); return send(200, {}, 'application/json', { 'set-cookie': clearAdminCookie() }); }
     if (path === '/api/team') {
