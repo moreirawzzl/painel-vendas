@@ -1,0 +1,36 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meus pedidos | KZ CHEATS</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#000;color:#fff;font:16px Barlow,system-ui}a{color:inherit;text-decoration:none}
+nav{display:flex;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #32141a}b i{font-style:normal;color:#e61c2b}
+header{background:radial-gradient(circle at 85% 0,#8b0000,#000 60%);padding:48px 20px 28px}header>div,main{max-width:760px;margin:auto}h1,h2,.price{font-family:'Barlow Condensed',Impact,sans-serif;margin:0}h1{font-size:clamp(48px,12vw,84px);line-height:.95}
+main{padding:20px}button,.btn{font:600 14px Barlow;background:#e61c2b;color:#fff;border:1px solid #e61c2b;border-radius:8px;padding:10px 16px;cursor:pointer;display:inline-block}
+#tabs{display:flex;gap:8px;overflow-x:auto;margin-bottom:18px}#tabs button,.quiet{background:none;border-color:#32141a}#tabs button.on{background:#e61c2b}
+article{--c:#f4b740;background:#12070a;border:1px solid #32141a;border-left:6px solid var(--c);border-radius:14px;padding:20px;margin-bottom:16px}article.pago{--c:#22c55e}article.expirado{--c:#6b6b73}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:start}h2{font-size:30px}.price{font-size:30px;white-space:nowrap}small{color:#b8a3a6}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:18px 0;font-size:13px;color:#776a6c}.steps span{border-top:4px solid #32141a;padding-top:8px}.steps .ok{border-color:var(--c);color:#fff}
+.key{border:1px dashed #5a2a33;border-radius:8px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}.act{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<nav><a href="/">‹ Loja</a><b>KZ <i>CHEATS</i></b><a href="#" id="out">Sair</a></nav>
+<header><div><h1>Meus pedidos</h1><p id="sum">Carregando…</p></div></header>
+<main><div id="tabs"></div><div id="list"></div></main>
+<script>
+const $=id=>document.getElementById(id),el=(t,p={},...c)=>{const n=Object.assign(document.createElement(t),p);n.append(...c);return n};
+const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let all=[],tab='';
+const copy=(text,label)=>{const b=el('button',{className:'quiet',textContent:label});b.onclick=()=>navigator.clipboard.writeText(text).then(()=>b.textContent='Copiado ✓',()=>b.textContent='Não foi possível copiar');return b};
+const link=(href,textContent)=>el('a',{className:'btn',href,textContent,target:'_blank',rel:'noopener'});
+function card(o){const paid=o.status==='pago',act=el('div',{className:'act'}),c=el('article',{className:o.status},
+  el('div',{className:'top'},el('div',{},el('h2',{textContent:o.title}),el('small',{textContent:o.code+', '+new Date(o.at).toLocaleString('pt-BR')})),el('div',{className:'price',textContent:brl(o.price)})),
+  el('div',{className:'steps'},el('span',{className:'ok',textContent:'Pedido feito'}),el('span',{className:paid?'ok':'',textContent:paid?'Pagamento aprovado':o.status==='expirado'?'Prazo encerrado':'Aguardando pagamento'}),el('span',{className:paid?'ok':'',textContent:'Entrega liberada'})));
+  if(o.status==='pendente'){if(o.pixKey){c.append(el('div',{className:'key',textContent:o.pixKey}));act.append(copy(o.pixKey,'Copiar chave Pix'),link('https://wa.me/5511978986345?text='+encodeURIComponent('.confirmar '+o.code),'Enviar comprovante'))}else act.append(link('https://wa.me/5511978912732','Pix indisponível, falar com o suporte'))}
+  else if(paid&&o.delivery){if(/^https?:\/\//i.test(o.delivery))act.append(link(o.delivery,'Abrir entrega'));else{c.append(el('div',{className:'key',textContent:o.delivery}));act.append(copy(o.delivery,'Copiar entrega'))}}
+  else if(paid)act.append(link('https://wa.me/5511978912732','Pedir entrega ao suporte'));
+  else act.append(el('a',{className:'btn',href:'/',textContent:'Comprar de novo'}));
+  c.append(act);return c}
+function render(){$('tabs').replaceChildren(...[['','Todos'],['pendente','Aguardando'],['pago','Aprovados'],['expirado','Expirados']].map(([v,t])=>{const b=el('button',{textContent:t,className:v===tab?'on':''});b.onclick=()=>{tab=v;render()};return b}));
+  const l=all.filter(o=>!tab||o.status===tab);$('list').replaceChildren(...(l.length?l.map(card):[el('p',{},'Nenhum pedido aqui. ',el('a',{className:'btn',href:'/',textContent:'Ver produtos'}))]))}
+async function load(){try{const r=await fetch('/api/my-orders');if(r.status===401)return location.replace('/#entrar');if(!r.ok)throw 0;all=(await r.json()).orders;$('sum').textContent=all.length+(all.length===1?' pedido':' pedidos')+' na sua conta';render()}catch{$('sum').textContent='Não foi possível carregar. Atualize a página.'}}
+$('out').onclick=async e=>{e.preventDefault();await fetch('/api/customer/logout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});location.href='/'};
+load();setInterval(()=>all.some(o=>o.status==='pendente')&&load(),15000);
+</script></html>

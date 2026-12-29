@@ -24,7 +24,7 @@ button:hover,.btn:hover{filter:brightness(1.2)}.ghost{background:transparent;bor
 section{padding-top:64px}h2{font-size:44px}.bar{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;border-bottom:2px solid var(--line);padding-bottom:12px}
 .tabs button{background:none;border:0;color:var(--mut);padding:8px 12px}.tabs button.on{color:#fff;box-shadow:0 2px var(--red)}
 #grid,.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px;margin-top:24px}
-article{border:1px solid;border-bottom-width:5px;border-radius:6px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+article{content-visibility:auto;contain-intrinsic-size:auto 330px;border:1px solid;border-bottom-width:5px;border-radius:6px;overflow:hidden;transition:transform .2s,box-shadow .2s}
 article:hover{transform:translateY(-6px);box-shadow:0 12px 36px #e61c2b55}
 .media{position:relative;aspect-ratio:16/9;background:center/cover;cursor:pointer}.media i{position:absolute;left:0;bottom:0;height:4px;background:var(--red)}
 .media button{position:absolute;top:8px;right:8px;padding:5px 11px;background:#000b;border:0;font-size:18px}
@@ -35,76 +35,18 @@ details{border-bottom:1px solid var(--line);padding:16px 0}summary{cursor:pointe
 footer{margin-top:72px;border-top:3px solid var(--red);background:var(--s);padding:32px 0;color:var(--mut)}
 dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:8px;width:min(440px,94vw);overflow-wrap:anywhere}dialog::backdrop{background:#000c}
 
-/* Checkout inspirado na referência: painel escuro, etapas no topo e resumo lateral. */
-.checkout-modal{width:min(1050px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px);padding:0;border:1px solid #29292e;border-radius:8px;background:#09090b;color:#f4f4f5;box-shadow:0 28px 100px #000e;overflow:auto}
-.checkout-modal::backdrop{background:#000e;backdrop-filter:blur(5px)}
-.checkout-shell{padding:0}
-.checkout-nav{height:66px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #29292e;background:#09090b}
-.checkout-brand{font:800 24px 'Barlow Condensed',Impact,sans-serif;letter-spacing:.5px}
-.checkout-brand span{color:var(--red)}
-.checkout-nav-actions{display:flex;align-items:center;gap:16px;color:#a1a1aa;font-size:12px}
-.checkout-close{padding:8px 13px;border:1px solid #38383e;border-radius:5px;background:#111114;color:#eee;font-size:12px}
-.checkout-content{padding:23px 26px 26px}
-.checkout-progress{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
-.checkout-progress-step{display:flex;align-items:center;gap:10px;padding:0 0 12px;border-bottom:2px solid #29292e;color:#8d8d96;min-width:0}
-.checkout-progress-step.done,.checkout-progress-step.current{border-color:var(--red);color:#fff}
-.checkout-progress-step>span{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border:1px solid #44444b;border-radius:50%;font-size:11px;font-weight:700}
-.checkout-progress-step.done>span{border-color:#279b62;background:#143524;color:#8de5b3}
-.checkout-progress-step.current>span{border-color:var(--red);background:#3a1016;color:#fff}
-.checkout-progress-step b{display:block;font-size:12px;font-weight:700}
-.checkout-progress-step small{display:block;margin-top:2px;color:#777780;font-size:10px}
-.checkout-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.85fr);gap:16px;align-items:start}
-.checkout-panel{min-width:0;padding:20px;background:#101013;border:1px solid #29292e;border-radius:7px}
-.checkout-heading-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}
-.checkout-kicker{color:#ed6470;font-size:10px;font-weight:700;letter-spacing:1.3px}
-.checkout-heading-row h2{margin:7px 0 6px;font:800 29px 'Barlow Condensed',Impact,sans-serif;line-height:1.08}
-.checkout-heading-row p{margin:0;color:#a1a1aa;font-size:12px;line-height:1.5}
-.checkout-timer{min-width:84px;padding:9px 11px;text-align:center;border:1px solid #303036;border-radius:5px;background:#0a0a0c}
-.checkout-timer small{display:block;color:#85858e;font-size:9px;text-transform:uppercase;letter-spacing:.8px}
-.checkout-timer strong{display:block;margin-top:3px;font:700 20px 'Barlow Condensed',sans-serif;color:#fff;font-variant-numeric:tabular-nums}
-.checkout-pix-box{padding:16px;border:1px solid #303036;border-radius:6px;background:#0b0b0e}
-.checkout-pix-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.checkout-pix-name{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
-.checkout-pix-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:5px;background:#fff;color:#111;font-size:15px}
-.checkout-pix-state{color:#9b9ba4;font-size:10px;text-align:right}
-.checkout-label{display:block;margin:14px 0 7px;color:#85858e;font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
-.checkout-key{min-height:44px;padding:12px;border:1px solid #303036;border-radius:4px;background:#08080a;color:#f4f4f5;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.checkout-copy{width:100%;margin-top:9px;padding:11px 14px;border:1px solid #44444b;border-radius:4px;background:#17171b;color:#fff;font-size:12px}
-.checkout-warning{display:none;margin:10px 0 0;color:#b7b7bf;font-size:11px;line-height:1.5}
-.checkout-after{margin-top:14px;padding:16px;border:1px solid #29292e;border-radius:6px;background:#101013}
-.checkout-after h3,.checkout-side h3{font:700 17px 'Barlow Condensed',sans-serif}
-.checkout-after p{margin:7px 0 13px;color:#a1a1aa;font-size:11px;line-height:1.55}
-.checkout-primary{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px 16px;border:1px solid #ed2637;border-radius:4px;background:#dc1f30;color:#fff;font-size:12px;font-weight:700;text-align:center}
-.checkout-primary:hover{filter:brightness(1.12)}
-.checkout-overall{margin-top:12px;color:#a1a1aa;font-size:11px;line-height:1.5}
-.checkout-side{display:grid;gap:14px}
-.checkout-summary-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}
-.checkout-summary-head h3{font-size:18px}
-.checkout-summary-tag{color:#8e8e97;font-size:9px}
-.checkout-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:13px 0;border-block:1px solid #29292e}
-.checkout-item strong{display:block;font-size:12px}
-.checkout-item small{display:block;margin-top:5px;color:#888891;font-size:9px;overflow-wrap:anywhere}
-.checkout-item-price{font:700 18px 'Barlow Condensed',sans-serif;white-space:nowrap}
-.checkout-total{display:flex;justify-content:space-between;align-items:center;padding-top:13px;color:#a1a1aa;font-size:11px}
-.checkout-total strong{color:#fff;font:800 23px 'Barlow Condensed',sans-serif}
-.checkout-timeline{display:grid;gap:14px;margin-top:15px}
-.checkout-timeline-item{display:grid;grid-template-columns:13px 1fr;gap:10px;align-items:start;color:#777780}
-.checkout-timeline-dot{width:9px;height:9px;margin-top:3px;border:2px solid #55555d;border-radius:50%;background:transparent}
-.checkout-timeline-item b{display:block;color:#bcbcc3;font-size:11px}
-.checkout-timeline-item small{display:block;margin-top:3px;color:#777780;font-size:10px;line-height:1.4}
-.checkout-timeline-item.done .checkout-timeline-dot{border-color:#36b978;background:#36b978}
-.checkout-timeline-item.done b{color:#f0f0f2}
-.checkout-timeline-item.current .checkout-timeline-dot{border-color:var(--red);box-shadow:0 0 0 3px #e61c2b20}
-.checkout-timeline-item.current b{color:#fff}
-@media(max-width:700px){
-  .checkout-modal{width:calc(100vw - 12px);max-height:calc(100vh - 12px);border-radius:6px}
-  .checkout-nav{height:58px;padding:0 15px}.checkout-brand{font-size:21px}.checkout-nav-actions{gap:8px}
-  .checkout-content{padding:16px 13px}.checkout-layout{grid-template-columns:1fr}.checkout-panel{padding:15px}
-  .checkout-heading-row h2{font-size:26px}.checkout-progress{gap:7px}
-  .checkout-progress-step{gap:6px}.checkout-progress-step small{display:none}.checkout-progress-step b{font-size:10px}
-}
-@media(max-width:390px){.checkout-nav-actions>span{display:none}.checkout-heading-row{gap:8px}.checkout-timer{min-width:72px}.checkout-progress-step>span{width:22px;height:22px;flex-basis:22px}}
-@media(prefers-reduced-motion:reduce){.checkout-modal{scroll-behavior:auto}}
+/* Checkout */
+.checkout-modal{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#09090b}
+.cn{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px;height:52px;border-bottom:1px solid #29292e}.cn button{background:none;border:0;padding:0;font-weight:400}.cn>:last-child{justify-self:end}.cn span{color:var(--red)}
+.cc{max-width:704px;margin:auto;padding:16px}.cp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;margin-bottom:12px}.cp span{border-top:3px solid var(--red);padding-top:6px}
+.cl{display:grid;grid-template-columns:1.6fr 1fr;gap:12px;align-items:start}.cl>div{display:grid;gap:12px;min-width:0}
+.cl section{background:#131316;border:1px solid #29292e;border-radius:16px;padding:18px}.cl h2,.cl h3{font-family:Barlow,sans-serif;font-size:17px}.cl h2{font-size:24px}.cl p{color:#a1a1aa}
+.bar-t{height:5px;border-radius:5px;background:#29292e}.bar-t i{display:block;height:100%;width:100%;border-radius:5px;background:var(--red)}
+.checkout-key{margin:12px 0;overflow-wrap:anywhere}.cl .wide{width:100%;background:none;border-color:#34343a;border-radius:10px;text-align:center}
+.row-t{display:flex;justify-content:space-between;gap:10px;margin:12px 0}
+.checkout-timeline-item{display:flex;gap:10px;margin-top:14px;color:#a1a1aa}.checkout-timeline-item small{display:none}.checkout-timeline-dot{width:14px;height:14px;margin-top:3px;border-radius:50%;border:1px solid #55555d}.done{color:#fff}.done .checkout-timeline-dot{background:#22c55e;border-color:#22c55e}
+#prodv .cc{max-width:980px}.cl .pvm{position:relative;padding:0;overflow:hidden}.pvm video,.pvm img{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}.pvm span{position:absolute;top:12px;right:14px;opacity:.35;pointer-events:none;font:800 20px 'Barlow Condensed'}#pv-title{font-size:30px}#pv-desc{white-space:pre-line;line-height:1.6}#pv-buy{width:100%;border-radius:10px}article{cursor:pointer}
+@media(max-width:700px){.cl{grid-template-columns:1fr}}
 /* Área do cliente: autenticação e histórico de pedidos */
 .account-modal{width:min(940px,calc(100vw - 28px));max-width:none;max-height:calc(100vh - 28px);padding:0;border:1px solid #38383e;border-radius:9px;background:#09090b;color:#f4f4f5;box-shadow:0 28px 100px #000e;overflow:auto}
 .account-modal::backdrop{background:#000e;backdrop-filter:blur(6px)}
@@ -150,107 +92,29 @@ dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:
 .orders-empty b{display:block;margin-bottom:6px;color:#fff;font-size:14px}
 .account-support{margin-top:16px;color:#888891;font-size:10px}.account-support a{color:#eee;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:680px){.account-modal{width:calc(100vw - 12px);max-height:calc(100vh - 12px)}.account-layout{grid-template-columns:1fr}.account-intro{padding:18px 18px 14px;border-right:0;border-bottom:1px solid #29292e}.account-intro h2{margin:8px 0;font-size:27px}.account-intro p{margin:0}.account-trust{display:none}.account-main{padding:21px 17px}.account-nav{height:56px;padding:0 16px}}
-/* Detalhes do produto e reprodução integral da prévia */
-.preview-modal{width:min(1120px,calc(100vw - 30px));max-width:none;max-height:calc(100vh - 30px);padding:0;border:1px solid #34343a;border-radius:9px;background:#09090b;color:#f4f4f5;box-shadow:0 32px 110px #000e;overflow:auto}
-.preview-modal::backdrop{background:#000e;backdrop-filter:blur(7px)}
-.preview-shell{padding:0}
-.preview-nav{height:65px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29292e}
-.preview-brand{font:800 23px 'Barlow Condensed',Impact,sans-serif;letter-spacing:.5px}.preview-brand span{color:var(--red)}
-.preview-close{padding:9px 13px;border:1px solid #414149;border-radius:4px;background:#141418;color:#eee;font-size:12px}
-.preview-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.8fr);gap:0;min-height:520px}
-.preview-stage{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:440px;padding:20px;background:radial-gradient(ellipse at center,#17171b 0,#08080a 72%);border-right:1px solid #29292e}
-.preview-stage video{display:block;width:100%;height:min(68vh,650px);max-height:650px;object-fit:contain;background:#000;border:1px solid #28282d;border-radius:5px}
-.preview-static{width:100%;height:min(68vh,650px);background-position:center;background-size:contain;background-repeat:no-repeat;background-color:#050506;border:1px solid #28282d;border-radius:5px}
-.preview-video-tag{position:absolute;left:34px;top:34px;padding:7px 10px;border:1px solid #5a2028;border-radius:3px;background:#10090bdf;color:#ff9aa2;font-size:9px;font-weight:700;letter-spacing:1px;pointer-events:none}
-.preview-info{display:flex;flex-direction:column;align-items:stretch;padding:34px 28px}
-.preview-kicker{color:#ff6975;font-size:10px;font-weight:700;letter-spacing:1.6px}
-.preview-info h2{margin:11px 0 12px;font:800 37px 'Barlow Condensed',Impact,sans-serif;line-height:1.02}
-.preview-description{color:#aaaab2;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
-.preview-divider{height:1px;margin:24px 0;border:0;background:#29292e}
-.preview-meta{display:flex;align-items:center;gap:8px;color:#8f8f98;font-size:10px;line-height:1.55}
-.preview-meta-dot{width:7px;height:7px;border-radius:50%;background:#44c27d;box-shadow:0 0 10px #44c27d70}
-.preview-purchase{margin-top:auto;padding-top:26px}
-.preview-price-label{display:block;color:#8c8c95;font-size:9px;font-weight:700;letter-spacing:1.3px}
-.preview-price{display:block;margin:5px 0 17px;color:#fff;font:800 34px 'Barlow Condensed',sans-serif}
-.preview-buy{width:100%;padding:15px;border:1px solid #f02b3d;border-radius:4px;background:linear-gradient(100deg,#f12637,#b90018);color:#fff;font-size:13px;font-weight:700;box-shadow:0 8px 28px #e61c2b25}
-.preview-safe{margin:12px 0 0;color:#777780;font-size:10px;line-height:1.55;text-align:center}
-.media-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #ffffff50;border-radius:4px;background:#09090bdc;color:#fff;font-size:10px;font-weight:700;letter-spacing:1px;pointer-events:none;box-shadow:0 8px 25px #0009;backdrop-filter:blur(5px)}
-.media-play i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);font-style:normal;font-size:10px}
-.media:hover .media-play{background:#e61c2bdd;border-color:#fff8}
-@media(max-width:780px){
- .preview-modal{width:calc(100vw - 12px);max-height:calc(100vh - 12px)}
- .preview-nav{height:56px;padding:0 15px}.preview-layout{grid-template-columns:1fr}
- .preview-stage{min-height:0;padding:12px;border-right:0;border-bottom:1px solid #29292e}
- .preview-stage video,.preview-static{height:min(48vh,420px)}
- .preview-info{padding:23px 19px}.preview-info h2{font-size:31px}.preview-purchase{padding-top:20px}
- .preview-video-tag{left:23px;top:23px}
-}
 @media(max-width:700px){nav{display:none}input{margin:0 0 12px;width:100%}}
 </style>
 <canvas id="snow"></canvas>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
 <header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
 <div id="hero"><div class="w"><h1 id="htitle">Carregando</h1><div id="hprice"></div><div><button id="hbuy">Comprar agora</button> <a class="btn ghost" href="#produtos">Ver todas as prévias</a></div><div id="dots"></div></div></div>
-<div class="perks"><div><b>Prévia antes da compra</b>Passe o mouse e veja em movimento.</div><div><b>Pagamento por Pix</b>Conferido antes da liberação.</div><div><b>Seus pedidos salvos</b>Volte quando quiser neste aparelho.</div><div><b>Atendimento humano</b>Fale com a gente no WhatsApp.</div></div>
+<div class="perks"><div><b>Prévia antes da compra</b>Clique no produto e veja o vídeo completo.</div><div><b>Pagamento por Pix</b>Conferido antes da liberação.</div><div><b>Seus pedidos salvos</b>Volte quando quiser neste aparelho.</div><div><b>Atendimento humano</b>Fale com a gente no WhatsApp.</div></div>
 <main class="w"><section id="produtos"><div class="bar"><h2>Escolha o seu</h2><div class="tabs"><button data-f="all" class="on">Todos</button><button data-f="top">Mais vendidos</button><button data-f="fav">Favoritos</button></div></div><div id="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
 <section id="como"><h2>Como funciona</h2><div class="steps"><div><h3>1. Escolha</h3>Veja a prévia e clique em comprar.</div><div><h3>2. Pague</h3>Faça o Pix e envie o comprovante no WhatsApp.</div><div><h3>3. Receba</h3>Após a conferência, a entrega aparece em Meus pedidos.</div></div></section>
 <section id="duvidas"><h2>Dúvidas</h2><details><summary>Quando recebo?</summary>Assim que o pagamento for conferido.</details><details><summary>Posso pedir reembolso?</summary>Compras online têm direito de arrependimento em 7 dias. Fale com o suporte.</details><details><summary>Fechei a janela, e agora?</summary>Abra Meus pedidos neste mesmo navegador.</details></section></main>
 <footer><div class="w"><div class="logo">KZ<b style="color:var(--red)">CHEATS</b></div><p><a href="https://wa.me/5511978912732" target="_blank" rel="noopener">Suporte: (11) 97891-2732</a></p></div></footer>
 <dialog id="box"><div id="msg"></div><form method="dialog"><button class="ghost">Fechar</button></form></dialog>
 <dialog id="checkout" class="checkout-modal" aria-labelledby="checkout-title">
-  <div class="checkout-shell">
-    <div class="checkout-nav">
-      <a class="checkout-brand" href="#" aria-label="KZ CHEATS">KZ<span>CHEATS</span></a>
-      <div class="checkout-nav-actions"><span>Área segura de pagamento</span><button type="button" id="ck-close" class="checkout-close">Voltar à loja</button></div>
-    </div>
-    <div class="checkout-content">
-      <div class="checkout-progress" aria-label="Etapas da compra">
-        <div class="checkout-progress-step done"><span>✓</span><div><b>Conta</b><small>Concluída</small></div></div>
-        <div class="checkout-progress-step done"><span>✓</span><div><b>Verificação</b><small>Pedido validado</small></div></div>
-        <div class="checkout-progress-step current"><span>3</span><div><b>Pagamento</b><small>Etapa atual</small></div></div>
-      </div>
-      <div class="checkout-layout">
-        <section class="checkout-panel">
-          <div class="checkout-heading-row">
-            <div><span class="checkout-kicker">PAGAMENTO</span><h2 id="checkout-title">Falta pouco! Pague com Pix</h2><p id="ck-subtitle">Conclua o pagamento para liberar seu pedido.</p></div>
-            <div class="checkout-timer"><small>Pague em até</small><strong id="ck-timer">30:00</strong></div>
-          </div>
-          <div class="checkout-pix-box">
-            <div class="checkout-pix-top"><div class="checkout-pix-name"><span class="checkout-pix-icon">◆</span> Pix</div><span id="ck-pix-state" class="checkout-pix-state">Aguardando chave Pix</span></div>
-            <span class="checkout-label">CHAVE PIX</span>
-            <div id="ck-key" class="checkout-key">Carregando chave Pix…</div>
-            <button id="ck-copy" type="button" class="checkout-copy">Copiar chave Pix</button>
-            <p id="ck-warning" class="checkout-warning">Pix indisponível no momento. Fale com o suporte antes de realizar qualquer pagamento.</p>
-          </div>
-          <div class="checkout-after">
-            <h3>Depois de pagar</h3>
-            <p>Envie o comprovante pelo WhatsApp. A entrega é liberada nesta página após a confirmação do pagamento.</p>
-            <a id="ck-whatsapp" class="checkout-primary" href="#" target="_blank" rel="noopener">Enviar comprovante no WhatsApp <span aria-hidden="true">→</span></a>
-          </div>
-          <div id="ck-overall-status" class="checkout-overall" aria-live="polite">Pedido criado. Aguardando confirmação do pagamento.</div>
-          <div class="checkout-after" style="margin-top:12px">
-            <button id="ck-my-orders" type="button" class="checkout-copy" style="margin:0">Acompanhar meus pedidos</button>
-          </div>
-        </section>
-        <aside class="checkout-side">
-          <section class="checkout-panel">
-            <div class="checkout-summary-head"><h3>Resumo do pedido</h3><span class="checkout-summary-tag">KZ CHEATS</span></div>
-            <div class="checkout-item"><div><strong id="ck-product">Produto</strong><small id="ck-code">PEDIDO KZ-00000000</small></div><strong id="ck-price" class="checkout-item-price">R$ 0,00</strong></div>
-            <div class="checkout-total"><span>Total</span><strong id="ck-total">R$ 0,00</strong></div>
-          </section>
-          <section class="checkout-panel">
-            <h3>Acompanhe</h3>
-            <div class="checkout-timeline">
-              <div id="ck-status-order" class="checkout-timeline-item done"><span class="checkout-timeline-dot"></span><div><b>Pedido feito</b><small>Seu pedido foi criado.</small></div></div>
-              <div id="ck-status-payment" class="checkout-timeline-item current"><span class="checkout-timeline-dot"></span><div><b>Pagamento confirmado</b><small>Estamos aguardando a confirmação.</small></div></div>
-              <div id="ck-status-delivery" class="checkout-timeline-item"><span class="checkout-timeline-dot"></span><div><b>Entrega liberada</b><small>O acesso aparece aqui depois da aprovação.</small></div></div>
-            </div>
-          </section>
-        </aside>
-      </div>
-    </div>
-  </div>
-</dialog>
+<div class="cn"><button type="button" id="ck-close">‹ Loja</button><b>KZ <span>CHEATS</span></b><button type="button" id="ck-my-orders">Minhas compras</button></div>
+<div class="cc"><div class="cp"><span>Conta</span><span>Verificação</span><span>Pagamento</span></div>
+<div class="cl"><div><section><h2 id="checkout-title">Falta pouco! Pague com Pix</h2><p>Pague em até <span id="ck-timer">30:00</span></p><div class="bar-t"><i id="ck-bar"></i></div><p id="ck-subtitle" hidden></p><span id="ck-pix-state" hidden></span><div id="ck-key" class="checkout-key"></div><button type="button" id="ck-copy" class="wide">Copiar chave Pix</button><span id="ck-warning" hidden></span><p id="ck-overall-status" aria-live="polite"></p></section>
+<section><h3>Depois de pagar</h3><p>Envie a foto do comprovante no WhatsApp. A entrega é liberada em Meus pedidos após a conferência.</p><a id="ck-whatsapp" class="btn wide" target="_blank" rel="noopener">Enviar comprovante</a></section></div>
+<div><section><h3>Resumo do pedido</h3><div class="row-t">Item<span id="ck-product"></span></div><div class="row-t">Pedido<span id="ck-code"></span></div><hr style="border-color:#29292e"><div class="row-t"><b>Total</b><b id="ck-total"></b></div></section>
+<section><h3>Acompanhe</h3><div id="ck-status-order" class="checkout-timeline-item done"><span class="checkout-timeline-dot"></span><div>Pedido feito<small></small></div></div><div id="ck-status-payment" class="checkout-timeline-item "><span class="checkout-timeline-dot"></span><div>Pagamento confirmado<small></small></div></div><div id="ck-status-delivery" class="checkout-timeline-item "><span class="checkout-timeline-dot"></span><div>Entrega liberada<small></small></div></div></section></div></div></div></dialog>
+<dialog id="prodv" class="checkout-modal" aria-labelledby="pv-title">
+<div class="cn"><button type="button" id="pv-close">‹ Loja</button><b>KZ <span>CHEATS</span></b><button type="button" id="pv-orders">Minhas compras</button></div>
+<div class="cc"><div class="cl"><div><section class="pvm"><video id="pv-vid" controls playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video><img id="pv-img" alt=""><span>KZ CHEATS</span></section><section><h2 id="pv-title"></h2><p id="pv-desc"></p></section></div>
+<div><section><h3>Preço</h3><div class="price" id="pv-price"></div><button type="button" id="pv-buy">Comprar agora</button><p>Pagamento por Pix. A entrega aparece em Meus pedidos após a conferência.</p></section></div></div></div></dialog>
 <dialog id="account" class="account-modal" aria-labelledby="account-title">
  <div class="account-shell">
   <div class="account-nav"><div class="account-nav-title">KZ<span>CHEATS</span> <span style="color:#85858e;font:600 11px Barlow,sans-serif;letter-spacing:0;margin-left:7px">ÁREA DO CLIENTE</span></div><button id="account-close" class="account-close" type="button">Fechar ×</button></div>
@@ -259,31 +123,11 @@ dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:
    <main class="account-main">
     <section id="account-auth" class="account-auth"><span class="account-kicker">ACESSO DO CLIENTE</span><h2 id="account-title">Entre na sua conta</h2><p id="account-subtitle" class="account-subtitle">Entre para consultar seus pedidos ou continuar a compra.</p>
      <div class="account-tabs"><button type="button" data-auth-mode="login" class="on">Entrar</button><button type="button" data-auth-mode="register">Criar conta</button></div>
-     <form id="account-form"><label class="account-field">E-mail<input id="account-email" type="email" autocomplete="email" maxlength="254" placeholder="voce@email.com" required></label><label class="account-field">Senha<input id="account-password" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="Mínimo de 12 caracteres" required></label><p id="account-error" class="account-error" role="alert"></p><button id="account-submit" type="submit" class="account-submit">Entrar</button></form>
-     <p class="account-help">Ao criar uma conta, seus pedidos ficam associados ao seu e-mail. Não compartilhe sua senha.</p>
+     <form id="account-form"><label class="account-field">E-mail<input id="account-email" type="email" autocomplete="email" maxlength="254" placeholder="voce@email.com" required></label><label class="account-field">Senha<input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres" required></label><p id="account-error" class="account-error" role="alert"></p><button id="account-submit" type="submit" class="account-submit">Entrar</button></form>
+     <div id="gbtn" style="margin-top:14px"></div><p class="account-help">Ao criar uma conta, seus pedidos ficam associados ao seu e-mail. Não compartilhe sua senha.</p>
     </section>
     <section id="account-profile" class="account-profile" hidden><div class="account-profile-head"><div><span class="account-kicker">VOCÊ ESTÁ CONECTADO</span><h2>Minha conta</h2><div id="account-user-email" class="account-email"></div></div><button id="account-logout" type="button" class="account-logout">Sair</button></div><div class="account-orders-head"><h3>Meus pedidos</h3><span id="orders-count" class="account-orders-count"></span></div><div id="orders-list" class="orders-list"><div class="orders-empty">Carregando seus pedidos…</div></div><p class="account-support">Precisa de ajuda? <a href="https://wa.me/5511978912732" target="_blank" rel="noopener">Fale com o suporte da loja</a>.</p></section>
    </main>
-  </div>
- </div>
-</dialog>
-<dialog id="product-preview" class="preview-modal" aria-labelledby="pv-title">
- <div class="preview-shell">
-  <div class="preview-nav"><a class="preview-brand" href="#" aria-label="KZ CHEATS">KZ<span>CHEATS</span></a><button id="pv-close" class="preview-close" type="button">Fechar ×</button></div>
-  <div class="preview-layout">
-   <div class="preview-stage" id="pv-stage" oncontextmenu="return false">
-    <video id="pv-video" controls playsinline preload="metadata" controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback draggable="false" oncontextmenu="return false"></video>
-    <div id="pv-static" class="preview-static" hidden></div>
-    <span class="preview-video-tag">PRÉVIA OFICIAL KZ</span>
-   </div>
-   <aside class="preview-info">
-    <span class="preview-kicker">CONHEÇA O PRODUTO</span>
-    <h2 id="pv-title">Produto</h2>
-    <p id="pv-description" class="preview-description"></p>
-    <hr class="preview-divider">
-    <div class="preview-meta"><span class="preview-meta-dot"></span><span id="pv-format">Vídeo completo · Reprodução no site</span></div>
-    <div class="preview-purchase"><span class="preview-price-label">VALOR DO PRODUTO</span><strong id="pv-price" class="preview-price">R$ 0,00</strong><button id="pv-buy" class="preview-buy" type="button">Comprar agora →</button><p class="preview-safe">Confira a demonstração antes de finalizar sua compra.</p></div>
-   </aside>
   </div>
  </div>
 </dialog>
@@ -334,15 +178,14 @@ async function buy(p){
     const mineOrder={code:o.code,token:o.token,title:p.title};
     activeOrder=mineOrder;
     $('ck-product').textContent=p.title;
-    $('ck-code').textContent='PEDIDO '+o.code;
-    $('ck-price').textContent=brl(o.price);
+    $('ck-code').textContent=o.code;
     $('ck-total').textContent=brl(o.price);
     $('ck-subtitle').textContent='Seu pedido foi criado. Faça o Pix e envie o comprovante para concluir.';
     const pix=String(o.pix||'').trim();
     const pixReady=!!pix&&pix!=='CONFIGURE-SUA-CHAVE-PIX';
     $('ck-key').textContent=pixReady?pix:'Pix indisponível no momento. Fale com o suporte.';
     $('ck-warning').style.display=pixReady?'none':'block';
-    $('ck-copy').disabled=!pixReady;
+    $('ck-copy').disabled=!pixReady;$('ck-copy').hidden=!pixReady;$('ck-bar').style.width='100%';
     $('ck-copy').textContent='Copiar chave Pix';
     $('ck-pix-state').dataset.original=pixReady?'Chave disponível':'Pix indisponível no momento';
     $('ck-pix-state').textContent=pixReady?'Chave disponível':'Pix indisponível no momento';
@@ -360,7 +203,7 @@ async function buy(p){
     let left=Math.max(0,Math.ceil(((o.expiresAt||Date.now()+30*60*1000)-Date.now())/1000));
     $('ck-timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
     countdown=setInterval(()=>{
-      left=Math.max(0,left-1);
+      left=Math.max(0,left-1);$('ck-bar').style.width=left/18+'%';
       $('ck-timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
       if(left===0){clearInterval(countdown);$('ck-overall-status').textContent='Tempo de pagamento encerrado. Confirmando a expiração do pedido…'}
     },1000);
@@ -380,7 +223,7 @@ $('checkout').addEventListener('click',e=>{if(e.target===$('checkout'))$('checko
 function updateCustomerButton(){$('mine').textContent=currentCustomer?'Minha conta':'Entrar / Meus pedidos'}
 function setAuthMode(mode){authMode=mode;document.querySelectorAll('[data-auth-mode]').forEach(b=>b.classList.toggle('on',b.dataset.authMode===mode));$('account-title').textContent=mode==='register'?'Crie sua conta':'Entre na sua conta';$('account-subtitle').textContent=mode==='register'?'Cadastre seu e-mail para guardar e acompanhar suas compras.':'Entre para consultar seus pedidos ou continuar a compra.';$('account-submit').textContent=mode==='register'?'Criar conta':'Entrar';$('account-password').autocomplete=mode==='register'?'new-password':'current-password';$('account-error').textContent=''}
 async function refreshCustomer(){try{const r=await fetch('/api/me'),d=await r.json();currentCustomer=r.ok?d.user:null}catch{currentCustomer=null}updateCustomerButton()}
-function openAccount(message=''){if(currentCustomer){$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;renderCustomerOrders()}else{$('account-auth').hidden=false;$('account-profile').hidden=true;setAuthMode('login');$('account-error').textContent=message}if(!$('account').open)$('account').showModal()}
+function openAccount(message=''){if(currentCustomer){location.href='/meus-pedidos';return}if(currentCustomer){$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;renderCustomerOrders()}else{$('account-auth').hidden=false;$('account-profile').hidden=true;setAuthMode('login');$('account-error').textContent=message}if(!$('account').open)$('account').showModal()}
 async function renderCustomerOrders(){
  const container=$('orders-list');container.replaceChildren(el('div',{className:'orders-empty',textContent:'Carregando seus pedidos…'}));
  try{
@@ -407,42 +250,16 @@ async function renderCustomerOrders(){
  }catch(error){container.replaceChildren(el('div',{className:'orders-empty',textContent:error.message||'Falha ao carregar seus pedidos.'}))}
 }
 document.querySelectorAll('[data-auth-mode]').forEach(b=>b.addEventListener('click',()=>setAuthMode(b.dataset.authMode)));
-$('account-form').onsubmit=async e=>{e.preventDefault();$('account-error').textContent='';$('account-submit').disabled=true;$('account-submit').textContent='Aguarde…';try{const r=await post('/api/customer/'+(authMode==='register'?'register':'login'),{email:$('account-email').value,password:$('account-password').value}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error||'Não foi possível entrar.';return}currentCustomer=d.user;updateCustomerButton();const next=pendingProduct;pendingProduct=null;$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;if(next){$('account').close();await buy(next)}else await renderCustomerOrders()}catch{$('account-error').textContent='Falha de conexão. Tente novamente.'}finally{$('account-submit').disabled=false;$('account-submit').textContent=authMode==='register'?'Criar conta':'Entrar'}};
+$('account-form').onsubmit=async e=>{e.preventDefault();$('account-error').textContent='';$('account-submit').disabled=true;$('account-submit').textContent='Aguarde…';try{const r=await post('/api/customer/'+(authMode==='register'?'register':'login'),{email:$('account-email').value,password:$('account-password').value}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error||'Não foi possível entrar.';return}currentCustomer=d.user;updateCustomerButton();const next=pendingProduct;pendingProduct=null;$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;if(next){$('account').close();await buy(next)}else openAccount()}catch{$('account-error').textContent='Falha de conexão. Tente novamente.'}finally{$('account-submit').disabled=false;$('account-submit').textContent=authMode==='register'?'Criar conta':'Entrar'}};
 $('account-logout').onclick=async()=>{try{await post('/api/customer/logout',{})}catch{}currentCustomer=null;pendingProduct=null;updateCustomerButton();setAuthMode('login');$('account-profile').hidden=true;$('account-auth').hidden=false;$('account').close()};
 $('mine').onclick=()=>openAccount();$('account-close').onclick=()=>$('account').close();$('account').addEventListener('click',e=>{if(e.target===$('account'))$('account').close()});
 
-function title(node,p){node.replaceChildren();p.title.split(p.word||null).forEach((s,i)=>{if(i&&p.word)node.append(el('span',{textContent:p.word,style:'color:'+p.wordColor}));node.append(s)})}
+function title(node,p){node.replaceChildren();p.title.split(' ').forEach((t,i)=>node.append(i?' ':'',el('span',{textContent:t,style:'color:'+((p.colors||{})[i]||(t===p.word?p.wordColor:''))})))}
+function openProduct(p){const v=$('pv-vid'),videoUrl=p.videoUrl||null;v.hidden=!videoUrl;$('pv-img').hidden=!!videoUrl;$('pv-img').src=p.shots[0];if(videoUrl){v.poster=p.shots[0];v.src=videoUrl}
+  title($('pv-title'),p);$('pv-desc').textContent=p.description||p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}
+$('pv-close').onclick=()=>$('prodv').close();$('pv-orders').onclick=()=>{$('prodv').close();$('mine').click()};
+$('prodv').onclose=()=>{const v=$('pv-vid');v.pause();v.removeAttribute('src');v.load()};$('pv-vid').oncontextmenu=e=>e.preventDefault();
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){post('/api/event',{id:e.target.dataset.id,type:'view'});seen.unobserve(e.target)}}),{threshold:.5});
-function openProductPreview(p){
-  $('pv-title').textContent=p.title;
-  $('pv-description').textContent=(p.description||'Demonstração do produto. Consulte o suporte caso precise de mais informações.').trim();
-  $('pv-price').textContent=brl(p.price);
-  const video=$('pv-video'),still=$('pv-static');
-  video.pause();video.removeAttribute('src');video.load();
-  if(p.videoUrl){
-    video.hidden=false;still.hidden=true;
-    video.src=p.videoUrl;
-    $('pv-format').textContent='Vídeo completo · Reprodução sem cortes';
-    video.load();
-  }else{
-    video.hidden=true;still.hidden=false;
-    still.style.backgroundImage=p.shots?.[0]?'url("'+p.shots[0]+'")':'';
-    $('pv-format').textContent='Prévia em imagens · Vídeo completo ainda não cadastrado';
-  }
-  $('pv-buy').onclick=()=>{closeProductPreview();buy(p)};
-  if(!$('product-preview').open)$('product-preview').showModal();
-  if(p.videoUrl)video.play().catch(()=>{});
-}
-function closeProductPreview(){
-  const video=$('pv-video');
-  video.pause();video.removeAttribute('src');video.load();
-  if($('product-preview').open)$('product-preview').close();
-}
-$('pv-close').onclick=closeProductPreview;
-$('product-preview').addEventListener('click',e=>{if(e.target===$('product-preview'))closeProductPreview()});
-$('product-preview').addEventListener('close',()=>{const v=$('pv-video');v.pause();v.removeAttribute('src');v.load()});
-$('pv-video').addEventListener('contextmenu',e=>e.preventDefault());
-$('pv-video').addEventListener('dragstart',e=>e.preventDefault());
 function render(){
   const term=$('q').value.toLowerCase();let ps=all.filter(p=>p.title.toLowerCase().includes(term));
   if(tab==='fav')ps=ps.filter(p=>favs.includes(p.id));if(tab==='top')ps=ps.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold);
@@ -451,18 +268,19 @@ function render(){
     card.dataset.id=p.id;Object.assign(card.style,{color:p.text,background:p.bg,borderColor:p.border,borderBottomColor:p.bar});
     let t,i=0;const draw=()=>{media.style.backgroundImage='url('+p.shots[i]+')';bar.style.width=t?(i+1)/p.shots.length*100+'%':0};
     const play=()=>{if(!t){t=setInterval(()=>{i=(i+1)%p.shots.length;draw()},550);draw()}},stop=()=>{clearInterval(t);t=i=0;draw()};
-    media.onpointerenter=e=>e.pointerType==='mouse'&&play();media.onpointerleave=e=>e.pointerType==='mouse'&&stop();media.onclick=()=>openProductPreview(p);draw();
+    media.onpointerenter=e=>e.pointerType==='mouse'&&play();media.onpointerleave=e=>e.pointerType==='mouse'&&stop();card.tabIndex=0;card.onclick=e=>{if(!e.target.closest('button'))openProduct(p)};card.onkeydown=e=>{if(e.key==='Enter'&&e.target===card)openProduct(p)};draw();
     heart.onclick=e=>{e.stopPropagation();favs=favs.includes(p.id)?favs.filter(x=>x!==p.id):[...favs,p.id];keep('kz_fav',favs);render()};
-    title(h,p);b.onclick=()=>buy(p);const playTag=el('span',{className:'media-play'});playTag.append(el('i',{textContent:'▶'}),document.createTextNode('ASSISTIR PRÉVIA'));media.append(heart,bar,playTag);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);seen.observe(card);return card}));
+    title(h,p);b.onclick=()=>buy(p);media.append(heart,bar);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);seen.observe(card);return card}));
   if(!ps.length)$('grid').append(el('p',{textContent:tab==='fav'?'Toque no coração de um produto para guardar aqui.':tab==='top'?'Ainda não há vendas confirmadas.':'Nenhum produto encontrado.'}));
 }
 function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return;$('hero').style.backgroundImage='url('+p.shots[frame%p.shots.length]+')';title($('htitle'),p);$('hprice').textContent=brl(p.price);$('hbuy').onclick=()=>buy(p);
   $('dots').replaceChildren(...list.map((x,i)=>{const d=el('button',{className:i===slide%list.length?'on':'',ariaLabel:x.title});d.onclick=()=>{slide=i;frame=0;hero()};return d}))}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelector('.tabs .on').className='';b.className='on';tab=b.dataset.f;render()});
 $('q').oninput=render;
-refreshCustomer();
+refreshCustomer().then(()=>{if(location.hash==='#entrar')openAccount()});
+fetch('/api/config').then(r=>r.json()).then(({google:id})=>{if(id)document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){const G=window.google.accounts.id;G.initialize({client_id:id,callback:async c=>{const r=await post('/api/customer/google',{credential:c.credential}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error;return}currentCustomer=d.user;updateCustomerButton();$('account').close();const next=pendingProduct;pendingProduct=null;next?buy(next):openAccount()}});G.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:280})}}))});
 fetch('/api/products').then(r=>r.json()).then(ps=>{all=ps.map(p=>({...p,shots:p.frames.length?p.frames:[0,1,2,3,4,5].map(k=>fake(p.title,k))}));render();hero();
-  setInterval(()=>{if(++frame%8===0)slide++;if(!$('box').open&&!$('checkout').open)hero()},700)});
+  setInterval(()=>{if(++frame%8===0)slide++;if(!$('box').open&&!$('checkout').open&&!$('prodv').open)hero()},700)});
 const c=$('snow'),g=c.getContext('2d'),F=Array.from({length:innerWidth<600?70:180},()=>[Math.random(),Math.random(),Math.random()*2.2+.8]);
 const speed=matchMedia('(prefers-reduced-motion:reduce)').matches?.3:1,size=()=>{c.width=innerWidth;c.height=innerHeight};size();onresize=size;
 (function fall(){g.clearRect(0,0,c.width,c.height);g.fillStyle='#fff';for(const f of F){f[1]=(f[1]+f[2]*speed/2200)%1;g.globalAlpha=f[2]/4;g.beginPath();g.arc(f[0]*c.width+Math.sin(f[1]*18)*16,f[1]*c.height,f[2],0,7);g.fill()}requestAnimationFrame(fall)})();

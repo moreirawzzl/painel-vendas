@@ -268,6 +268,8 @@ http.createServer(async (req, res) => {
   }
   try {
     if (req.method === 'GET' && path === '/') return send(200, fs.readFileSync('public/index.html'), 'text/html');
+    if (req.method === 'GET' && path === '/meus-pedidos')
+      return send(200, fs.readFileSync('public/pedidos.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
     if (req.method === 'GET' && ['/admin', '/login'].includes(path))
       return send(200, fs.readFileSync('public/admin.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
     if (req.method === 'GET' && path.startsWith('/media/')) {
