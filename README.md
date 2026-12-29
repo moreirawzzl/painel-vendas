@@ -21,7 +21,13 @@ O cliente precisa criar uma conta ou entrar com e-mail e senha antes de comprar.
 
 A área **Entrar / Meus pedidos** mostra o histórico associado à conta, com código, data, valor, status, chave Pix e entrega quando aprovada. Os pedidos não ficam mais no armazenamento do navegador.
 
-As contas, sessões e pedidos são gravados em `data/db.json`. Para acessar a mesma conta em outro aparelho, os aparelhos precisam acessar a mesma instalação/servidor. Mantenha a pasta `data/` em armazenamento persistente e faça backup privado. Se apagar essa pasta, perderá as contas e os pedidos desse servidor.
+## Produtos e vídeos de prévia
+
+No painel, cada anúncio tem título, descrição, preço e arquivo de prévia. Aceita MP4, MOV e WEBM de até 200 MB. O servidor guarda o arquivo original inteiro em `data/videos/`, sem recortar nem recomprimir. As imagens usadas nos cartões são apenas miniaturas; ao clicar no cartão, a loja abre a descrição e reproduz o vídeo completo em um player com `object-fit: contain`.
+
+O player esconde os controles de download nos navegadores compatíveis e bloqueia o menu de contexto comum. Isso desencoraja downloads casuais, mas não impede tecnicamente a captura de tela ou a extração do arquivo por alguém com conhecimento técnico: todo vídeo reproduzido no navegador precisa ser enviado ao aparelho.
+
+As contas, sessões, pedidos e vídeos são mantidos na pasta `data/`. Para acessar a mesma conta em outro aparelho, os aparelhos precisam acessar a mesma instalação/servidor. Mantenha a pasta `data/` em armazenamento persistente e faça backup privado. Se apagar essa pasta, perderá as contas e os pedidos desse servidor.
 
 ## WhatsApp
 
