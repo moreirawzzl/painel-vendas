@@ -181,21 +181,28 @@ function fake(name,k){const c=el('canvas',{width:640,height:360}),g=c.getContext
   g.strokeStyle='#e61c2b';for(let i=0;i<7;i++){g.lineWidth=8-i;g.beginPath();g.arc(460,180,30+i*30+k*6,k*.8+i,k*.8+i+4);g.stroke()}g.fillStyle='#fff';g.font='800 40px sans-serif';g.fillText(name,28,325);return c.toDataURL('image/jpeg',.8)}
 function show(box,text){$('msg').replaceChildren(el('h2',{textContent:box}),...text.map(t=>el('p',{textContent:t})));if(!$('box').open)$('box').showModal()}
 function paintCheckoutStatus(state){
-  const paid=state==='pago';
+  const paid=state==='pago',expired=state==='expirado';
   $('ck-status-order').className='checkout-timeline-item done';
-  $('ck-status-payment').className='checkout-timeline-item '+(paid?'done':'current');
+  $('ck-status-payment').className='checkout-timeline-item '+(paid?'done':expired?'':'current');
   $('ck-status-delivery').className='checkout-timeline-item '+(paid?'done':'');
-  $('ck-status-payment').querySelector('small').textContent=paid?'Pagamento recebido e conferido.':'Estamos aguardando a confirmação.';
-  $('ck-status-delivery').querySelector('small').textContent=paid?'Sua entrega já está liberada em Meus pedidos.':'O acesso aparece aqui depois da aprovação.';
-  $('ck-pix-state').textContent=paid?'Pagamento confirmado':$('ck-pix-state').dataset.original||'Aguardando pagamento';
-  $('ck-overall-status').textContent=paid?'✓ Pagamento confirmado! Sua entrega foi liberada.':'Pedido criado. Aguardando confirmação do pagamento.';
+  $('ck-status-payment').querySelector('small').textContent=paid?'Pagamento recebido e conferido.':expired?'O prazo de 30 minutos terminou.':'Estamos aguardando a confirmação.';
+  $('ck-status-delivery').querySelector('small').textContent=paid?'Sua entrega já está liberada em Meus pedidos.':expired?'Gere um novo pedido para continuar.':'O acesso aparece aqui depois da aprovação.';
+  $('ck-pix-state').textContent=paid?'Pagamento confirmado':expired?'Pedido expirado':$('ck-pix-state').dataset.original||'Aguardando pagamento';
+  $('ck-overall-status').textContent=paid?'✓ Pagamento confirmado! Sua entrega foi liberada.':expired?'Este pedido expirou. Volte à loja e gere um novo pedido.':'Pedido criado. Aguardando confirmação do pagamento.';
+  if(paid||expired){
+    $('ck-copy').disabled=true;
+    $('ck-whatsapp').removeAttribute('href');
+    $('ck-whatsapp').style.pointerEvents='none';
+    $('ck-whatsapp').style.opacity='.55';
+    $('ck-whatsapp').textContent=paid?'Pagamento confirmado':'Pedido expirado';
+  }
 }
 async function status(o,line){
   const r=await fetch('/api/order?code='+encodeURIComponent(o.code)+'&token='+encodeURIComponent(o.token));
   if(!r.ok)return;
   const s=await r.json();
   if(activeOrder&&activeOrder.code===o.code)paintCheckoutStatus(s.status);
-  if(line)line.textContent=o.title+' ('+o.code+'): '+(s.status==='pago'?'pago. Entrega: '+s.delivery:'aguardando confirmação');
+  if(line)line.textContent=o.title+' ('+o.code+'): '+(s.status==='pago'?'pago. Entrega: '+s.delivery:s.status==='expirado'?'pedido expirado':'aguardando confirmação');
   return s.status;
 }
 async function buy(p){
@@ -226,20 +233,23 @@ async function buy(p){
       try{await navigator.clipboard.writeText(pix);$('ck-copy').textContent='✓ Chave copiada'}
       catch{$('ck-copy').textContent='Não foi possível copiar'}
     };
+    $('ck-whatsapp').textContent='Enviar comprovante no WhatsApp →';
+    $('ck-whatsapp').style.pointerEvents='';
+    $('ck-whatsapp').style.opacity='';
     $('ck-whatsapp').href='https://wa.me/'+o.support+'?text='+encodeURIComponent('Olá! Quero enviar o comprovante do pedido '+o.code+'.');
     paintCheckoutStatus('pendente');
     clearInterval(poll);
     clearInterval(countdown);
-    let left=30*60;
-    $('ck-timer').textContent='30:00';
+    let left=Math.max(0,Math.ceil(((o.expiresAt||Date.now()+30*60*1000)-Date.now())/1000));
+    $('ck-timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
     countdown=setInterval(()=>{
       left=Math.max(0,left-1);
       $('ck-timer').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
-      if(left===0)clearInterval(countdown);
+      if(left===0){clearInterval(countdown);$('ck-overall-status').textContent='Tempo de pagamento encerrado. Confirmando a expiração do pedido…'}
     },1000);
     if(!$('checkout').open)$('checkout').showModal();
     poll=setInterval(async()=>{
-      try{const state=await status(mineOrder);if(state==='pago')clearInterval(poll)}catch{}
+      try{const state=await status(mineOrder);if(state==='pago'||state==='expirado'){clearInterval(poll);clearInterval(countdown)}}catch{}
     },6000);
   }catch{
     show('Não deu certo',['Falha de conexão ao iniciar sua compra. Tente novamente.']);
