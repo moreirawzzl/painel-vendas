@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import argon2 from 'argon2';
 import path from 'node:path';
 
 const DB = 'data/db.json', VIDEO_DIR = 'data/videos', MAX_VIDEO_BYTES = 200 * 1024 * 1024, SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
@@ -10,18 +11,153 @@ fs.mkdirSync('data', { recursive: true });
 fs.mkdirSync(VIDEO_DIR, { recursive: true });
 const db = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {
   secret: rnd(32), pix: 'CONFIGURE-SUA-CHAVE-PIX', orders: [], events: {},
-  admins: [{ user: 'dono', pass: rnd(8), totp: [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('') }],
+  admins: [{ user: 'dono', pass: rnd(16) }], adminSessions: [], adminChallenges: [], authAttempts: {},
   products: [{ id: 'p1', title: 'Produto de exemplo', word: 'exemplo', price: 2990, delivery: 'Seu link aqui', frames: [],
     text: '#f4f7fb', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }]
 };
 db.customers ??= [];
 db.customerSessions ??= [];
-const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB); };
+db.admins ??= [];
+db.adminSessions ??= [];
+db.adminChallenges ??= [];
+db.authAttempts ??= {};
+const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db), { mode: 0o600 }); fs.renameSync(DB + '.tmp', DB, (err) => { if (err) throw err; }); };
+
+const AUTH_KEY = (() => {
+  const raw = String(process.env.KZ_AUTH_ENCRYPTION_KEY || '').trim();
+  if (/^[a-f0-9]{64}$/i.test(raw)) return Buffer.from(raw, 'hex');
+  try { const value = Buffer.from(raw, 'base64'); return value.length === 32 ? value : null; } catch { return null; }
+})();
+const encryptTotp = value => {
+  if (!AUTH_KEY) throw new Error('KZ_AUTH_ENCRYPTION_KEY ausente');
+  const iv = crypto.randomBytes(12), cipher = crypto.createCipheriv('aes-256-gcm', AUTH_KEY, iv);
+  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return { iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') };
+};
+const decryptTotp = value => {
+  if (!AUTH_KEY || !value?.iv || !value?.tag || !value?.data) return null;
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', AUTH_KEY, Buffer.from(value.iv, 'base64'));
+    decipher.setAuthTag(Buffer.from(value.tag, 'base64'));
+    return Buffer.concat([decipher.update(Buffer.from(value.data, 'base64')), decipher.final()]).toString('utf8');
+  } catch { return null; }
+};
+const sha256 = value => crypto.createHash('sha256').update(String(value)).digest('hex');
+const safeEqual = (a, b) => {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+const verifyTotpStep = (value, code, lastStep = -1) => {
+  if (!/^\d{6}$/.test(String(code || ''))) return -1;
+  const current = Math.floor(Date.now() / 30000);
+  for (let step = current - 1; step <= current + 1; step++) {
+    if (step > lastStep && safeEqual(totp(value, step), code)) return step;
+  }
+  return -1;
+};
+const newRecoveryCodes = () => Array.from({ length: 10 }, () => {
+  const raw = crypto.randomBytes(8).toString('hex').toUpperCase();
+  return raw.match(/.{1,4}/g).join('-');
+});
+const recoveryDigest = code => sha256(String(code || '').replace(/[^a-f0-9]/gi, '').toUpperCase());
+const consumeSecondFactor = (account, code) => {
+  const value = decryptTotp(account?.totpEncrypted);
+  const step = value ? verifyTotpStep(value, code, Number(account.lastTotpStep ?? -1)) : -1;
+  if (step >= 0) { account.lastTotpStep = step; return true; }
+  const digest = recoveryDigest(code);
+  const index = (account?.recoveryCodes || []).findIndex(item => safeEqual(item, digest));
+  if (index >= 0) { account.recoveryCodes.splice(index, 1); return true; }
+  return false;
+};
+const cookieName = process.env.NODE_ENV === 'production' ? '__Host-kz_admin' : 'kz_admin';
+const adminCookie = token => cookieName + '=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800' + (process.env.NODE_ENV === 'production' ? '; Secure' : '');
+const clearAdminCookie = () => cookieName + '=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' + (process.env.NODE_ENV === 'production' ? '; Secure' : '');
+const readCookie = (req, name) => new RegExp('(?:^|; )' + name + '=([a-f0-9]{64})(?:;|$)', 'i').exec(req.headers.cookie || '')?.[1] || '';
+const adminSessionForRequest = req => {
+  const token = readCookie(req, cookieName);
+  if (!token) return null;
+  const tokenHash = sha256(token), now = Date.now();
+  const session = db.adminSessions.find(item => item.tokenHash === tokenHash && item.expiresAt > now);
+  if (!session) return null;
+  const account = db.admins.find(item => item.user === session.user);
+  return account ? { user: account.user, tokenHash, session } : null;
+};
+const authLimit = (key, max, windowMs) => {
+  const now = Date.now(), rows = (db.authAttempts[key] || []).filter(t => now - t < windowMs);
+  if (rows.length >= max) { db.authAttempts[key] = rows; save(); return true; }
+  rows.push(now); db.authAttempts[key] = rows; save(); return false;
+};
+const beginAdminChallenge = (req, account) => {
+  if (!AUTH_KEY) return null;
+  const raw = rnd(32), now = Date.now(), setup = !account.twoFactorEnabled;
+  const pendingSecret = setup ? secret() : null;
+  db.adminChallenges = db.adminChallenges.filter(item => item.expiresAt > now);
+  db.adminChallenges.push({
+    tokenHash: sha256(raw), user: account.user, createdAt: now, expiresAt: now + 5 * 60 * 1000,
+    attempts: 0, ipHash: sha256(req.socket.remoteAddress || ''), uaHash: sha256(req.headers['user-agent'] || ''),
+    pendingSecret: pendingSecret ? encryptTotp(pendingSecret) : null
+  });
+  save();
+  return setup
+    ? { need: 'setup', challenge: raw, secret: pendingSecret, uri: 'otpauth://totp/KZ%20CHEATS:' + encodeURIComponent(account.user) + '?secret=' + pendingSecret + '&issuer=KZ%20CHEATS' }
+    : { need: 'code', challenge: raw };
+};
+const finishAdminLogin = (req, challenge, code) => {
+  const tokenHash = sha256(challenge || ''), now = Date.now();
+  const pending = db.adminChallenges.find(item => item.tokenHash === tokenHash && item.expiresAt > now);
+  if (!pending || pending.ipHash !== sha256(req.socket.remoteAddress || '') || pending.uaHash !== sha256(req.headers['user-agent'] || '')) return null;
+  const account = db.admins.find(item => item.user === pending.user);
+  if (!account) return null;
+  let recoveryCodes = [];
+  if (pending.pendingSecret) {
+    const pendingSecret = decryptTotp(pending.pendingSecret);
+    const step = pendingSecret ? verifyTotpStep(pendingSecret, code, -1) : -1;
+    if (step < 0) { pending.attempts++; if (pending.attempts >= 5) db.adminChallenges = db.adminChallenges.filter(item => item !== pending); save(); return false; }
+    account.totpEncrypted = pending.pendingSecret;
+    account.twoFactorEnabled = true;
+    account.lastTotpStep = step;
+    recoveryCodes = newRecoveryCodes();
+    account.recoveryCodes = recoveryCodes.map(recoveryDigest);
+  } else {
+    if (!consumeSecondFactor(account, code)) {
+      pending.attempts++;
+      if (pending.attempts >= 5) db.adminChallenges = db.adminChallenges.filter(item => item !== pending);
+      save(); return false;
+    }
+  }
+  db.adminChallenges = db.adminChallenges.filter(item => item !== pending);
+  db.adminSessions = db.adminSessions.filter(item => item.expiresAt > now);
+  const rawSession = rnd(32);
+  db.adminSessions.push({ tokenHash: sha256(rawSession), user: account.user, createdAt: now, expiresAt: now + 8 * 60 * 60 * 1000, lastSeenAt: now });
+  save();
+  return { recoveryCodes, cookie: adminCookie(rawSession) };
+};
+const migrateAdminCredentials = async () => {
+  let changed = false, initialPassword = null;
+  for (const account of db.admins) {
+    if (typeof account.pass === 'string' && account.pass) {
+      if (account.user === 'dono' && !account.passwordHash) initialPassword = account.pass;
+      account.passwordHash = await argon2.hash(account.pass, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+      delete account.pass; changed = true;
+    }
+    account.twoFactorEnabled = typeof account.twoFactorEnabled === 'boolean' ? account.twoFactorEnabled : !!account.ok;
+    delete account.ok;
+    account.recoveryCodes ??= [];
+    if (account.totp && AUTH_KEY) {
+      account.totpEncrypted = encryptTotp(account.totp);
+      delete account.totp; changed = true;
+    }
+  }
+  if (changed) save();
+  if (initialPassword) console.log('KZ CHEATS — senha inicial do painel (copie agora; ela não será exibida novamente): ' + initialPassword);
+};
+await migrateAdminCredentials();
+
 if (db.products.length === 1 && db.products[0].title === 'Produto de exemplo') db.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
 save();
 
-const sessions = new Map(), hits = new Map();
+const hits = new Map();
 const limit = (key, max, ms) => {
   const now = Date.now(), list = (hits.get(key) || []).filter(t => now - t < ms);
   list.push(now); hits.set(key, list);
@@ -70,9 +206,7 @@ const startCustomerSession = (res, account) => {
 };
 const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt });
 
-const okTotp = (a, code) => { const s = Math.floor(Date.now() / 3e4); return [s - 1, s, s + 1].some(x => totp(a.totp, x) === code); };
-for (const a of db.admins) if (!a.ok) a.totp = secret();
-save();
+const okTotp = (a, code) => consumeSecondFactor(a, code);
 const body = req => new Promise((ok, no) => {
   let s = '';
   req.on('data', d => { s += d; if (s.length > 6e6) { no(Error('grande')); req.destroy(); } });
@@ -112,12 +246,21 @@ function stats() {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), path = url.pathname, ip = req.socket.remoteAddress;
   const send = (code, data, type = 'application/json', head = {}) => {
-    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', ...head });
+    const production = process.env.NODE_ENV === 'production';
+    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin', ...(production ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}), ...head });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
+  if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
+    const origin = req.headers.origin;
+    if (origin) {
+      try { const parsed = new URL(origin); if (parsed.host !== req.headers.host || (process.env.NODE_ENV === 'production' && parsed.protocol !== 'https:')) return send(403, { error: 'Origem da requisição não permitida.' }); }
+      catch { return send(403, { error: 'Origem da requisição inválida.' }); }
+    } else if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'Origem da requisição não permitida.' });
+  }
   try {
-    if (req.method === 'GET' && ['/', '/admin'].includes(path))
-      return send(200, fs.readFileSync(path === '/' ? 'public/index.html' : 'public/admin.html'), 'text/html');
+    if (req.method === 'GET' && path === '/') return send(200, fs.readFileSync('public/index.html'), 'text/html');
+    if (req.method === 'GET' && ['/admin', '/login'].includes(path))
+      return send(200, fs.readFileSync('public/admin.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
     if (req.method === 'GET' && path.startsWith('/media/')) {
       let productId;
       try { productId = decodeURIComponent(path.slice('/media/'.length)); } catch { return send(404, { error: 'Vídeo não encontrado' }); }
@@ -155,8 +298,8 @@ http.createServer(async (req, res) => {
       if (!o) return send(404, { error: 'Não encontrado' });
       return send(200, { status: o.status, expiresAt: o.expiresAt || o.at + ORDER_TTL, delivery: o.status === 'pago' ? db.products.find(p => p.id === o.product)?.delivery : null });
     }
-    const admin = sessions.get(/sid=(\w+)/.exec(req.headers.cookie || '')?.[1]);
-    const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
+    const admin = adminSessionForRequest(req);
+    const logged = !!admin;
 
     if (req.method === 'POST' && path === '/api/product-video') {
       if (!logged) return send(401, { error: 'Entre no painel para enviar o vídeo.' });
@@ -227,7 +370,7 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null });
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
-      return send(200, { stats: stats(), products: db.products, orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.ok })) });
+      return send(200, { stats: stats(), products: db.products, orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.twoFactorEnabled })) });
     }
     if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return send(404, { error: 'Nada aqui' });
     const b = await body(req);
@@ -274,31 +417,50 @@ http.createServer(async (req, res) => {
       return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT, botNumber: BOT_CONFIRM, expiresAt: at + ORDER_TTL });
     }
     if (path === '/api/login' || path === '/api/google') {
-      if (limit(ip + 'login', 10, 3e5)) return send(429, { error: 'Muitas tentativas. Aguarde 5 minutos.' });
-      let a;
-      if (path === '/api/login') a = db.admins.find(a => a.user === b.user && a.pass && a.pass === b.pass);
-      else {
-        const t = await (await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(b.credential))).json();
-        if (process.env.GOOGLE_CLIENT_ID && t.aud === process.env.GOOGLE_CLIENT_ID && t.email_verified === 'true') a = db.admins.find(a => a.user === t.email.toLowerCase());
+      const identity = String(path === '/api/login' ? b.user || '' : b.credential || '').slice(0, 2048);
+      if (authLimit('ip:' + sha256(ip), 8, 10 * 60 * 1000) || authLimit('identity:' + sha256(identity.toLowerCase()), 5, 10 * 60 * 1000))
+        return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
+      if (!AUTH_KEY) return send(503, { error: 'Login administrativo temporariamente indisponível: falta configurar KZ_AUTH_ENCRYPTION_KEY no servidor.' });
+      let account = null;
+      if (path === '/api/login') {
+        account = db.admins.find(item => item.user === String(b.user || ''));
+        let valid = false;
+        if (account?.passwordHash) { try { valid = await argon2.verify(account.passwordHash, String(b.pass || '')); } catch {} }
+        if (!valid) account = null;
+      } else {
+        try {
+          const response = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(b.credential || '')));
+          const token = response.ok ? await response.json() : {};
+          const validIssuer = ['accounts.google.com', 'https://accounts.google.com'].includes(token.iss);
+          const validExpiry = Number(token.exp) * 1000 > Date.now();
+          if (process.env.GOOGLE_CLIENT_ID && token.aud === process.env.GOOGLE_CLIENT_ID && token.email_verified === 'true' && validIssuer && validExpiry)
+            account = db.admins.find(item => item.user === String(token.email || '').toLowerCase());
+        } catch {}
       }
-      if (!a) return send(401, { error: 'Conta ou senha sem acesso ao painel' });
-      if (!b.code) return send(200, a.ok ? { need: 'code' } : { need: 'setup', secret: a.totp, uri: `otpauth://totp/KZ:${a.user}?secret=${a.totp}&issuer=KZ` });
-      if (!okTotp(a, b.code)) return send(401, { error: 'Código de 6 dígitos incorreto' });
-      a.ok = true; save();
-      const sid = rnd(32); sessions.set(sid, { user: a.user, until: Date.now() + 36e5 });
-      return send(200, {}, 'application/json', { 'set-cookie': `sid=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600` });
+      if (!account) return send(401, { error: 'Conta ou senha sem acesso ao painel.' });
+      const challenge = beginAdminChallenge(req, account);
+      if (!challenge) return send(503, { error: 'Não foi possível iniciar a autenticação segura.' });
+      return send(200, challenge);
+    }
+    if (path === '/api/login/verify') {
+      if (authLimit('verify:' + sha256(ip), 12, 10 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
+      const result = finishAdminLogin(req, String(b.challenge || ''), String(b.code || ''));
+      if (!result) return send(401, { error: 'Código inválido ou etapa de autenticação expirada.' });
+      return send(200, { recoveryCodes: result.recoveryCodes, showRecoveryCodes: result.recoveryCodes.length > 0 }, 'application/json', { 'set-cookie': result.cookie });
     }
     if (!logged) return send(401, { error: 'Entre' });
-    if (path === '/api/logout') { for (const [k, v] of sessions) if (v === admin) sessions.delete(k); return send(200, {}); }
+    if (path === '/api/logout') { db.adminSessions = db.adminSessions.filter(item => item.tokenHash !== admin.tokenHash); save(); return send(200, {}, 'application/json', { 'set-cookie': clearAdminCookie() }); }
+    if (path === '/api/logout-all') { db.adminSessions = db.adminSessions.filter(item => item.user !== admin.user); save(); return send(200, {}, 'application/json', { 'set-cookie': clearAdminCookie() }); }
     if (path === '/api/team') {
       const email = String(b.email).trim().toLowerCase();
       if (admin.user !== 'dono') return send(403, { error: 'Só o dono altera a equipe' });
       if (!/^[^@\s]+@gmail\.com$/.test(email)) return send(400, { error: 'Informe um Gmail válido' });
       db.admins = db.admins.filter(a => a.user !== email);
-      if (!b.remove) db.admins.push({ user: email, totp: secret() });
+      db.adminSessions = db.adminSessions.filter(item => item.user !== email);
+      if (!b.remove) db.admins.push({ user: email, twoFactorEnabled: false, recoveryCodes: [] });
       save(); return send(200, {});
     }
-    if (path === '/api/confirm' && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto' });
+    if (path === '/api/confirm' && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) { save(); return send(401, { error: 'Código 2FA incorreto ou já utilizado.' }); }
     if (path === '/api/product') {
       const existing = db.products.find(item => item.id === b.id);
       const p = { id: b.id || 'p' + rnd(4), title: String(b.title).slice(0, 80), word: String(b.word || '').slice(0, 30),
