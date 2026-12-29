@@ -412,6 +412,32 @@ http.createServer(async (req, res) => {
       if (!valid) return send(401, { error: 'E-mail ou senha incorretos.' });
       return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
     }
+    if (req.method === 'POST' && path === '/api/customer/google') {
+      const credential = String(b.credential || '').slice(0, 2048);
+      if (!process.env.GOOGLE_CLIENT_ID) return send(503, { error: 'Login Google indisponível no momento.' });
+      if (authLimit('customer-google-ip:' + sha256(ip), 12, 10 * 60 * 1000) ||
+          authLimit('customer-google-token:' + sha256(credential), 8, 10 * 60 * 1000))
+        return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
+      let email = '';
+      try {
+        const response = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
+        const token = response.ok ? await response.json() : {};
+        const validIssuer = ['accounts.google.com', 'https://accounts.google.com'].includes(token.iss);
+        const validExpiry = Number(token.exp) * 1000 > Date.now();
+        if (credential && token.aud === process.env.GOOGLE_CLIENT_ID &&
+            token.email_verified === 'true' && validIssuer && validExpiry)
+          email = String(token.email || '').trim().toLowerCase();
+      } catch {}
+      if (!emailPattern.test(email) || email.length > 254)
+        return send(401, { error: 'Não foi possível validar sua conta Google.' });
+      let account = db.customers.find(item => item.email === email);
+      if (!account) {
+        account = { id: crypto.randomUUID(), email, createdAt: Date.now(), authProvider: 'google' };
+        db.customers.push(account);
+        save();
+      }
+      return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
+    }
     if (path === '/api/customer/logout') {
       const tokenHash = customer?.tokenHash;
       if (tokenHash) {
