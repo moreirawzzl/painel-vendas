@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".temporary/kz-store-v3.zip"
+      - ".temporary/part-*.txt"
 permissions:
   contents: write
 jobs:
@@ -17,10 +17,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "797a041087978416dc162cbd0727c0d5752082ad0ba4be128da5cab479d6051a  .temporary/kz-store-v3.zip" | sha256sum -c -
+          cat .temporary/part-*.txt | base64 -d > /tmp/kz-store-v3.zip
+          echo "797a041087978416dc162cbd0727c0d5752082ad0ba4be128da5cab479d6051a  /tmp/kz-store-v3.zip" | sha256sum -c -
           rm -rf /tmp/kz-store-source
           mkdir -p /tmp/kz-store-source
-          unzip -q .temporary/kz-store-v3.zip -d /tmp/kz-store-source
+          unzip -q /tmp/kz-store-v3.zip -d /tmp/kz-store-source
           test -f /tmp/kz-store-source/kz-store/server.mjs
           test -f /tmp/kz-store-source/kz-store/public/index.html
           test -f /tmp/kz-store-source/kz-store/public/admin.html
