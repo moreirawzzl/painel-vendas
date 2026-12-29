@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
