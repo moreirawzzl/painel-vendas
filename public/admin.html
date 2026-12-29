@@ -4,8 +4,8 @@
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#000;color:#fff;font:15px Barlow,system-ui}
 h1,h2,.num{font-family:'Barlow Condensed',Impact,sans-serif;margin:0 0 12px}h1{font-size:40px}
-input,select{width:100%;background:#0b0406;color:#fff;border:1px solid #3a161d;border-radius:6px;padding:12px;font:inherit}input:focus{border-color:#e61c2b;outline:0;box-shadow:0 0 0 3px #e61c2b44}
-input[type=color]{height:42px;padding:3px}textarea{width:100%;min-height:112px;resize:vertical;background:#0b0406;color:#fff;border:1px solid #3a161d;border-radius:6px;padding:12px;font:inherit}label{display:block;color:#b8a3a6;margin-bottom:12px}
+textarea{width:100%;background:#0b0406;color:#fff;border:1px solid #3a161d;border-radius:6px;padding:12px;font:inherit}input,select{width:100%;background:#0b0406;color:#fff;border:1px solid #3a161d;border-radius:6px;padding:12px;font:inherit}input:focus{border-color:#e61c2b;outline:0;box-shadow:0 0 0 3px #e61c2b44}
+input[type=color]{height:42px;padding:3px}label{display:block;color:#b8a3a6;margin-bottom:12px}
 button{background:#e61c2b;color:#fff;border:0;border-radius:6px;padding:12px 18px;font:600 15px Barlow;cursor:pointer}button:hover{filter:brightness(1.2)}.wide{width:100%}
 #auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
 .brand{background:radial-gradient(circle at 20% 80%,#e61c2b,#5c0a14 40%,#000 75%);padding:56px;display:flex;flex-direction:column;justify-content:flex-end}.brand h1{font-size:clamp(48px,7vw,96px);line-height:.95}
@@ -23,149 +23,35 @@ main{padding:28px;min-width:0}
 #pv{border:1px solid;border-bottom-width:5px;border-radius:8px;overflow:hidden;align-self:start}#pv div{aspect-ratio:16/9;background:#2a0a10 center/cover}#pv h2,#pv p{margin:14px}
 dialog{background:#12070a;color:#fff;border:1px solid #e61c2b;border-radius:10px;width:min(400px,94vw)}dialog::backdrop{background:#000d}
 @media(max-width:800px){#auth,#app,.two{grid-template-columns:1fr}.brand{padding:28px}aside{flex-direction:row;overflow-x:auto}}
-/* Dedicated administrator sign-in experience */
-#auth.auth-screen{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(420px,.95fr);background:#050506}
-.auth-brand{position:relative;isolation:isolate;overflow:hidden;min-height:100vh;padding:38px clamp(28px,6vw,88px);display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse at 5% 85%,#790d1b 0,transparent 44%),radial-gradient(ellipse at 90% 12%,#351016 0,transparent 42%),linear-gradient(145deg,#130609,#050506 70%)}
-.auth-brand:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(125deg,transparent 35%,#e61c2b0e 35.2%,transparent 35.5%),linear-gradient(125deg,transparent 70%,#e61c2b0b 70.2%,transparent 70.5%);pointer-events:none}
-.brand-top,.brand-footer{display:flex;align-items:center;justify-content:space-between;gap:15px}
-.brand-wordmark{font:800 20px 'Barlow Condensed',Impact,sans-serif;letter-spacing:1px}.brand-wordmark span{color:#e61c2b}
-.brand-status{font-size:9px;letter-spacing:1.2px;color:#c7aeb2}.brand-status i{display:inline-block;width:7px;height:7px;margin-right:7px;background:#e61c2b;border-radius:50%;box-shadow:0 0 12px #e61c2b}
-.brand-copy{max-width:560px;margin:80px 0}
-.brand-symbol{font:800 clamp(72px,10vw,128px)/.8 'Barlow Condensed',Impact,sans-serif;letter-spacing:-8px;color:#fff}.brand-symbol span{color:#e61c2b}
-.brand-eyebrow{margin:25px 0 15px;color:#e61c2b;font-size:10px;font-weight:700;letter-spacing:3px}
-.brand-copy h1{font:800 clamp(48px,6vw,82px)/.92 'Barlow Condensed',Impact,sans-serif;letter-spacing:-1px}.brand-copy h1 em{color:#e61c2b;font-style:normal}
-.brand-description{max-width:400px;margin:24px 0 0;color:#b8a3a6;font-size:14px;line-height:1.8}
-.brand-footer{color:#70595e;font-size:9px;letter-spacing:1.5px}
-.auth-main{position:relative;display:grid;place-items:center;min-height:100vh;padding:34px 24px;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#1a0b0e 0,transparent 55%),#070708}
-.auth-main:before{content:"";position:absolute;width:460px;height:460px;border:1px solid #e61c2b14;border-radius:50%;box-shadow:0 0 0 50px #e61c2b08,0 0 0 100px #e61c2b05;pointer-events:none}
-.auth-card{position:relative;width:min(430px,100%);padding:36px 34px 28px;border:1px solid #342027;border-radius:12px;background:linear-gradient(160deg,#151114,#0b090b 68%);box-shadow:0 28px 90px #000c,0 0 45px #e61c2b0b}
-.auth-card-top{display:flex;justify-content:space-between;gap:12px;color:#927d82;font-size:9px;font-weight:700;letter-spacing:1.2px}
-.auth-lock{color:#ba777e;font-size:8px;letter-spacing:.8px}
-.auth-emblem{display:grid;place-items:center;width:54px;height:54px;margin:31px 0 18px;border:1px solid #6e202b;border-radius:12px;background:linear-gradient(145deg,#3b0d15,#13090c);color:#f13b4b;font:800 24px 'Barlow Condensed',Impact,sans-serif;box-shadow:0 8px 28px #e61c2b18}
-.auth-card h2{margin:0 0 8px;font:800 34px/1 'Barlow Condensed',Impact,sans-serif}
-.auth-subtitle{margin:0 0 27px;color:#988b91;font-size:12px;line-height:1.65}
-.auth-card label{margin:0 0 16px;color:#bcaeb3;font-size:11px;font-weight:600;letter-spacing:.4px}
-.auth-card input{height:48px;margin:8px 0 0;background:#09080a;border:1px solid #38252b;border-radius:6px;font-size:14px}
-.auth-card input:focus{border-color:#e61c2b;box-shadow:0 0 0 3px #e61c2b20}
-.auth-submit{height:48px;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:6px;background:linear-gradient(100deg,#b80f20,#ed2637);font-weight:700;letter-spacing:.3px}
-.auth-submit span{font-size:20px;line-height:0}
-.auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 14px;color:#75666b;font-size:9px}.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#302329}
-.auth-footnote{margin:22px 0 0;color:#675b60;font-size:10px;line-height:1.65;text-align:center}
-.err{margin:10px 0;color:#ff7a85;font-size:11px;min-height:17px}
-.setup-panel{margin:0 0 18px;padding:17px;border:1px solid #42212a;border-radius:7px;background:#0a080a}
-.setup-title{font-size:13px;font-weight:700}.setup-panel p{color:#9c8e93;font-size:11px;line-height:1.6}
-#qr{width:204px;margin:14px auto;padding:12px;border-radius:5px;background:#fff}
-.manual-label{margin-bottom:5px;color:#e87983!important;font-size:8px!important;letter-spacing:1.2px}
-#manual{display:block;overflow-wrap:anywhere;color:#fff;font-size:11px}
-.setup-warning{margin-bottom:0;color:#e5a4aa!important}
-.otp-hint{margin:-8px 0 12px;color:#7f7378;font-size:10px}
-#otp{text-align:center;font-size:24px;font-weight:700;letter-spacing:10px}
-.recovery-card h2{margin-top:25px}.success-emblem{color:#8ee0b1;border-color:#24583d;background:#0d2418}
-.recovery-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0;padding:14px;border:1px solid #302329;border-radius:7px;background:#080709}
-.recovery-list code{padding:7px 4px;color:#f6d9dd;font-size:12px;text-align:center;letter-spacing:1px}
-.recovery-copy{margin-bottom:10px;background:#21151a;border:1px solid #58303b}
-.rec-copy-state{min-height:14px;margin:0 0 8px;color:#91d6ac;font-size:10px}
-@media(max-width:850px){#auth.auth-screen{grid-template-columns:1fr}.auth-brand{min-height:300px;padding:25px 28px 20px}.brand-copy{margin:42px 0 28px}.brand-symbol{font-size:72px}.brand-eyebrow{margin:18px 0 10px}.brand-copy h1{font-size:48px}.brand-description{margin-top:13px;font-size:12px}.brand-footer{display:none}.auth-main{min-height:calc(100vh - 300px);padding:28px 18px}}
-@media(max-width:480px){.auth-card{padding:28px 21px 23px}.brand-status{font-size:8px}.brand-copy h1{font-size:42px}.recovery-list{grid-template-columns:1fr 1fr;gap:5px}.recovery-list code{font-size:11px}}
-
 </style>
-<div id="auth" class="auth-screen">
-<section class="auth-brand">
-  <div class="brand-top"><span class="brand-wordmark">KZ<span> CHEATS</span></span><span class="brand-status"><i></i> AMBIENTE RESTRITO</span></div>
-  <div class="brand-copy">
-    <div class="brand-symbol">KZ<span>/</span></div>
-    <p class="brand-eyebrow">SECURE CONTROL CENTER</p>
-    <h1>Controle<br>com <em>proteção.</em></h1>
-    <p class="brand-description">Acesso exclusivo à operação da loja. Cada sessão é validada com credenciais e autenticação em duas etapas.</p>
-  </div>
-  <div class="brand-footer"><span>ACESSO MONITORADO</span><span>© KZ CHEATS</span></div>
-</section>
-<section class="auth-main">
-  <form class="auth-card" id="login">
-    <div class="auth-card-top"><span>PAINEL ADMINISTRATIVO</span><span class="auth-lock">● CONEXÃO PROTEGIDA</span></div>
-    <div class="auth-emblem" aria-hidden="true">KZ</div>
-    <h2 id="login-title">Acesse sua conta</h2>
-    <p class="auth-subtitle" id="login-subtitle">Entre com suas credenciais para continuar.</p>
-    <div id="step1">
-      <label>Usuário ou e-mail<input id="user" autocomplete="username" required placeholder="Seu usuário"></label>
-      <label>Senha<input id="pass" type="password" autocomplete="current-password" required placeholder="Digite sua senha"></label>
-    </div>
-    <div id="step2" hidden>
-      <div id="setup" class="setup-panel" hidden>
-        <div class="setup-title">Configure seu autenticador</div>
-        <p>Abra o Google Authenticator, Microsoft Authenticator ou outro app compatível com TOTP e leia o QR Code.</p>
-        <div id="qr"></div>
-        <p class="manual-label">CONFIGURAÇÃO MANUAL</p>
-        <code id="manual"></code>
-        <p class="setup-warning">O segredo é exibido somente nesta etapa. Não compartilhe com ninguém.</p>
-      </div>
-      <label>Código de autenticação<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></label>
-      <p class="otp-hint">Informe o código atual de 6 dígitos do aplicativo autenticador.</p>
-    </div>
-    <p class="err" id="err" role="alert" aria-live="polite"></p>
-    <button class="wide auth-submit" id="login-submit">Continuar <span>→</span></button>
-    <div class="auth-divider"><span>OU</span></div>
-    <div id="gbtn"></div>
-    <p class="auth-footnote">Nunca compartilhe sua senha ou códigos de autenticação. A equipe KZ CHEATS nunca solicitará esses dados.</p>
-  </form>
-  <section class="auth-card recovery-card" id="recovery" hidden>
-    <div class="auth-card-top"><span>CONFIGURAÇÃO CONCLUÍDA</span><span class="auth-lock">● 2FA ATIVO</span></div>
-    <div class="auth-emblem success-emblem">✓</div>
-    <h2>Guarde seus códigos</h2>
-    <p class="auth-subtitle">Estes códigos de recuperação aparecem uma única vez. Cada código pode ser usado uma vez caso você perca acesso ao autenticador.</p>
-    <div id="recovery-list" class="recovery-list"></div>
-    <button type="button" class="wide recovery-copy" id="copyRecovery">Copiar códigos</button>
-    <p id="rec-copy-state" class="rec-copy-state" aria-live="polite"></p>
-    <button type="button" class="wide auth-submit" id="recoveryContinue">Entendi, entrar no painel <span>→</span></button>
-    <p class="auth-footnote">Guarde os códigos em um local seguro, separado do dispositivo usado para autenticação.</p>
-  </section>
-</section>
-</div>
-<div id="app" hidden><aside><h2>KZ CHEATS</h2><button data-v="home" class="on">Visão geral</button><button data-v="orders">Pedidos</button><button data-v="ads">Anúncios</button><button data-v="team">Equipe</button><button data-v="pay">Pix</button><button data-v="security">Segurança</button><button id="outAll">Sair de todos os dispositivos</button><button id="out">Sair</button></aside>
+<div id="auth"><div class="brand"><h1>KZ<br>CHEATS</h1><p>Painel da equipe. Acesso com verificação em duas etapas.</p></div>
+<div class="side"><form class="card" id="login"><h1>Entrar</h1>
+<div id="step1"><label>Usuário<input id="user" autocomplete="username" value="dono"></label><label>Senha (aparece no terminal)<input id="pass" type="password" autocomplete="current-password"></label></div>
+<div id="step2" hidden><div id="setup" hidden><p>Abra o Google Authenticator, toque em + e leia o QR Code.</p><div id="qr"></div><p id="manual" style="overflow-wrap:anywhere;color:#b8a3a6"></p></div><label>Código de 6 números<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label></div>
+<p class="err" id="err" role="alert"></p><button class="wide">Continuar</button><div id="gbtn" style="margin-top:16px"></div></form></div></div>
+<div id="app" hidden><aside><h2>KZ CHEATS</h2><button data-v="home" class="on">Visão geral</button><button data-v="orders">Pedidos</button><button data-v="ads">Anúncios</button><button data-v="team">Equipe</button><button data-v="pay">Pix</button><button id="out">Sair</button></aside>
 <main>
 <section id="home"><h1>Visão geral</h1><div class="kpis" id="kpis"></div><div class="box" style="margin-top:16px"><h2>Vendas por dia neste mês</h2><div id="chart"></div></div></section>
 <section id="orders" hidden><h1>Histórico de compras</h1><div class="row"><input id="find" placeholder="Buscar por código ou produto"><select id="st"><option value="">Todos</option><option>pendente</option><option>pago</option><option>expirado</option></select></div><div class="scroll"><table id="rows"></table></div></section>
-<section id="ads" hidden><h1>Anúncios</h1><div class="two"><form id="prod"><label>Editar<select id="pick"></select></label><label>Título<input name="title" required></label><label>Palavra colorida<input name="word"></label><label>Descrição do produto<textarea name="description" rows="5" maxlength="3000" placeholder="Explique o que o cliente recebe, os recursos e os detalhes do produto."></textarea></label><label>Preço em reais<input name="price" type="number" step="0.01" min="0.01" required></label><label>Entrega (link ou chave)<input name="delivery"></label>
-<div class="row"><label>Texto<input type="color" name="text"></label><label>Palavra<input type="color" name="wordColor"></label><label>Fundo<input type="color" name="bg"></label><label>Borda<input type="color" name="border"></label><label>Barra<input type="color" name="bar"></label></div><label>Vídeo completo da prévia<input type="file" id="video" accept="video/mp4,video/quicktime,video/webm"><small id="video-state" style="display:block;margin-top:6px;color:#9c9ca5">Envie MP4, MOV ou WEBM (até 200 MB). O vídeo original será publicado inteiro.</small></label><button>Salvar anúncio</button></form><div id="pv"></div></div></section>
+<section id="ads" hidden><h1>Anúncios</h1><div class="two"><form id="prod"><label>Editar<select id="pick"></select></label><label>Título<input name="title" required></label><label>Palavra colorida<input name="word"></label><label>Preço em reais<input name="price" type="number" step="0.01" min="0.01" required></label><label>Descrição<textarea name="desc" rows="5"></textarea></label><label>Link https do vídeo completo (obrigatório na Vercel)<input name="link"></label><label>Entrega (link ou chave)<input name="delivery"></label>
+<div class="row"><label>Texto<input type="color" name="text"></label><label>Palavra<input type="color" name="wordColor"></label><label>Fundo<input type="color" name="bg"></label><label>Borda<input type="color" name="border"></label><label>Barra<input type="color" name="bar"></label></div><label>Vídeo (MP4): gera a prévia e sobe o vídeo completo<input type="file" id="video" accept="video/*"></label><p style="color:#b8a3a6">Para colorir uma palavra, escolha a cor em “Palavra” e toque nela na prévia. Toque de novo para tirar.</p><button>Salvar anúncio</button> <button type="button" id="del">Excluir produto</button></form><div id="pv"></div></div></section>
 <section id="team" hidden><h1>Equipe</h1><form class="row" id="tf"><input id="email" type="email" placeholder="nome@gmail.com" required><button>Tornar admin</button></form><table id="members"></table></section>
 <section id="pay" hidden><h1>Chave Pix</h1><form class="row" id="pixf"><input id="pix"><button>Salvar</button></form></section>
-<section id="security" hidden><h1>Segurança da conta</h1><div class="box" style="max-width:640px;margin-top:16px"><h2>Alterar senha</h2><p style="color:#b8a3a6;line-height:1.6">Use uma senha exclusiva com pelo menos 12 caracteres. A alteração exige confirmação pelo autenticador e encerra todas as sessões abertas.</p><form id="securityForm"><label>Senha atual<input id="currentPassword" type="password" autocomplete="current-password" required></label><label>Nova senha<input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Confirme a nova senha<input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label><label>Código do autenticador<input id="passwordOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required></label><p class="err" id="securityError" role="alert"></p><button>Atualizar senha e encerrar sessões</button></form></div><p style="max-width:640px;margin-top:18px;color:#b8a3a6">A equipe deve usar sempre contas individuais. Remova imediatamente acessos de pessoas que não fazem mais parte da operação.</p></section>
 </main></div>
 <dialog id="dlg"><form id="cf"><h2 id="ct"></h2><label>Comprovante<input type="file" id="rc" accept="image/*" required></label><label><input type="checkbox" required style="width:auto"> Conferi o valor no extrato</label><label>Código 2FA<input id="cotp" inputmode="numeric" maxlength="6" required></label><div class="row"><button>Confirmar pagamento</button><button type="button" onclick="dlg.close()">Cancelar</button></div></form></dialog>
 <script>
 const $=id=>document.getElementById(id),el=(t,p={})=>Object.assign(document.createElement(t),p);
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-let D,frames=[],cred,order,challenge=null,recoveryCodes=[];
+let D,frames=[],colors={},cred,order;
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok){if($('app').hidden)$('err').textContent=j.error;else alert(j.error);return}return j}
 async function enter(){
-  $('err').textContent='';
-  if(!challenge){
-    const j=await post(cred?'/api/google':'/api/login',{user:$('user').value,pass:$('pass').value,credential:cred});
-    if(!j)return;
-    challenge=j.challenge;
-    $('step1').hidden=true;$('gbtn').hidden=true;$('step2').hidden=false;
-    const setup=j.need==='setup';
-    $('setup').hidden=!setup;
-    $('login-title').textContent=setup?'Ative seu autenticador':'Confirme sua identidade';
-    $('login-subtitle').textContent=setup?'Conecte um aplicativo autenticador para proteger o painel.':'Digite o código atual do seu aplicativo autenticador.';
-    $('login-submit').innerHTML='Verificar e entrar <span>→</span>';
-    $('otp').value='';
-    if(setup){$('qr').replaceChildren();if(window.QRCode)new QRCode($('qr'),{text:j.uri,width:180,height:180});$('manual').textContent='Chave de configuração: '+j.secret}
-    $('otp').focus();return;
-  }
-  const j=await post('/api/login/verify',{challenge,code:$('otp').value.replace(/\\D/g,'')});
-  if(!j)return;
-  challenge=null;
-  recoveryCodes=j.recoveryCodes||[];
-  if(recoveryCodes.length){
-    $('login').hidden=true;
-    $('recovery-list').replaceChildren(...recoveryCodes.map(code=>el('code',{textContent:code})));
-    $('recovery').hidden=false;
-  }else load();
+  $('err').textContent='';const j=await post(cred?'/api/google':'/api/login',{user:$('user').value,pass:$('pass').value,credential:cred,code:$('otp').value});if(!j)return;
+  if(!j.need)return load();
+  $('step1').hidden=true;$('gbtn').hidden=true;$('step2').hidden=false;
+  if(j.need==='setup'){$('setup').hidden=false;$('qr').replaceChildren();if(window.QRCode)new QRCode($('qr'),{text:j.uri,width:180,height:180});$('manual').textContent='Sem câmera? Digite esta chave no app: '+j.secret}
+  $('otp').focus();
 }
 $('login').onsubmit=e=>{e.preventDefault();enter()};
-$('copyRecovery').onclick=async()=>{try{await navigator.clipboard.writeText(recoveryCodes.join('\\n'));$('rec-copy-state').textContent='Códigos copiados.'}catch{$('rec-copy-state').textContent='Não foi possível copiar automaticamente. Selecione e copie os códigos.'}};
-$('recoveryContinue').onclick=()=>load();
 async function load(){
   const r=await fetch('/api/admin');if(!r.ok)return;D=await r.json();$('auth').hidden=true;$('app').hidden=false;
   const s=D.stats,n=t=>D.events.filter(k=>k.startsWith(t)).length;
@@ -180,18 +66,18 @@ function list(){const q=$('find').value.toLowerCase(),f=$('st').value;
     if(o.receipt)td.append(el('img',{src:o.receipt,alt:'Comprovante'}));else if(o.status==='pendente'){const b=el('button',{textContent:'Confirmar'});b.onclick=()=>{order=o.code;$('cf').reset();$('ct').textContent='Pedido '+o.code;$('dlg').showModal()};td.append(b)}tr.append(td);return tr}))}
 $('find').oninput=$('st').onchange=list;
 $('cf').onsubmit=e=>{e.preventDefault();const rd=new FileReader();rd.onload=async()=>{if(await post('/api/confirm',{code:order,receipt:rd.result,otp:$('cotp').value})){$('dlg').close();load()}};rd.readAsDataURL($('rc').files[0])};
-const F=$('prod').elements,K=['title','word','description','delivery','text','wordColor','bg','border','bar'],DEF=['','','','','#ffffff','#e61c2b','#12070a','#32141a','#e61c2b'];
-function fill(){const p=D.products.find(p=>p.id===$('pick').value);frames=p?p.frames:[];$('video').value='';$('video-state').textContent=p?.videoUrl?'Este produto já tem um vídeo completo publicado. Selecione outro arquivo para substituir.':'Envie MP4, MOV ou WEBM (até 200 MB). O vídeo original será publicado inteiro.';K.forEach((k,i)=>F[k].value=p?p[k]||'':DEF[i]);F.price.value=p?p.price/100:'';view()}
-function view(){const h=el('h2'),w=F.word.value,m=el('div');F.title.value.split(w||null).forEach((t,i)=>{if(i&&w)h.append(el('span',{textContent:w,style:'color:'+F.wordColor.value}));h.append(t)});
+const F=$('prod').elements,K=['title','word','delivery','text','wordColor','bg','border','bar','desc'],DEF=['','','','#ffffff','#e61c2b','#12070a','#32141a','#e61c2b',''];
+function fill(){const p=D.products.find(p=>p.id===$('pick').value);frames=p?p.frames:[];colors={...p?.colors};$('del').hidden=!p;$('video').value='';K.forEach((k,i)=>F[k].value=p?p[k]:DEF[i]);F.price.value=p?p.price/100:'';F.link.value=p?.video||'';view()}
+function view(){const h=el('h2'),m=el('div');F.title.value.split(' ').forEach((t,i)=>{const s=el('span',{textContent:t,style:'cursor:pointer;color:'+(colors[i]||(t===F.word.value?F.wordColor.value:''))});s.onclick=()=>{colors[i]?delete colors[i]:colors[i]=F.wordColor.value;view()};h.append(i?' ':'',s)});
   if(frames[0])m.style.backgroundImage='url('+frames[0]+')';$('pv').replaceChildren(m,h,el('p',{textContent:brl(F.price.value*100)}));
   Object.assign($('pv').style,{color:F.text.value,background:F.bg.value,borderColor:F.border.value,borderBottomColor:F.bar.value})}
 $('pick').onchange=fill;$('prod').oninput=e=>{if(e.target.id!=='pick')view()};
-$('video').onchange=async()=>{const file=$('video').files[0];if(!file)return;if(!['video/mp4','video/quicktime','video/webm'].includes(file.type)){alert('Escolha um vídeo MP4, MOV ou WEBM.');$('video').value='';return}if(file.size>200*1024*1024){alert('O vídeo ultrapassa o limite de 200 MB.');$('video').value='';return}$('video-state').textContent='Arquivo selecionado: '+file.name+' · '+(file.size/1024/1024).toFixed(1)+' MB. O vídeo completo será enviado ao salvar.';const url=URL.createObjectURL(file),v=el('video',{muted:true,src:url,preload:'metadata'});try{await new Promise((resolve,reject)=>{v.onloadedmetadata=resolve;v.onerror=()=>reject(Error('Não foi possível ler o vídeo.'))});const c=el('canvas',{width:480,height:270}),out=[];for(let i=0;i<8;i++){await new Promise((resolve,reject)=>{v.onseeked=resolve;v.onerror=()=>reject(Error('Falha ao gerar a prévia.'));v.currentTime=Math.min(Math.max(0,v.duration*(i+.5)/8),Math.max(0,v.duration-.05))});c.getContext('2d').drawImage(v,0,0,480,270);out.push(c.toDataURL('image/jpeg',.7))}frames=out;view()}catch(error){alert(error.message);frames=[]}finally{v.pause();v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}};
-$('prod').onsubmit=async e=>{e.preventDefault();const id=$('pick').value||('p'+crypto.randomUUID().replaceAll('-','').slice(0,10));const b={id,frames,price:Math.round(F.price.value*100)};for(const k of K)b[k]=F[k].value;const saved=await post('/api/product',b);if(!saved)return;const file=$('video').files[0];if(file){$('video-state').textContent='Enviando vídeo completo…';try{const response=await fetch('/api/product-video?productId='+encodeURIComponent(saved.id||id),{method:'POST',headers:{'content-type':file.type},body:file});const result=await response.json();if(!response.ok)throw Error(result.error||'Falha ao enviar o vídeo.');}catch(error){alert('O anúncio foi salvo, mas o vídeo não foi enviado: '+error.message);await load();$('pick').value=saved.id||id;fill();return}}await load();$('pick').value=saved.id||id;fill();alert('Anúncio e prévia salvos com sucesso!')};
+$('video').onchange=async()=>{const v=el('video',{muted:true,src:URL.createObjectURL($('video').files[0])});await new Promise(r=>v.onloadeddata=r);const c=el('canvas',{width:480,height:270}),out=[];
+  for(let i=0;i<8;i++){await new Promise(r=>{v.onseeked=r;v.currentTime=v.duration*(i+.5)/8});c.getContext('2d').drawImage(v,0,0,480,270);out.push(c.toDataURL('image/jpeg',.7))}frames=out;view()};
+$('prod').onsubmit=async e=>{e.preventDefault();const b={id:$('pick').value||'p'+Date.now().toString(36),video:F.link.value,frames,colors,price:Math.round(F.price.value*100)};for(const k of K)b[k]=F[k].value;if(await post('/api/product',b)){const f=$('video').files[0];if(f&&!F.link.value.startsWith('https://')){const r=await fetch('/api/video?id='+b.id,{method:'POST',headers:{'content-type':f.type},body:f});if(!r.ok)alert('O vídeo completo não subiu. Use um MP4; na Vercel, cole o link https.')}await load();alert('Anúncio salvo')}};
+$('del').onclick=async()=>{const otp=prompt('Excluir este produto? Digite o código 2FA para confirmar.');if(otp&&await post('/api/product/delete',{id:$('pick').value,otp})){await load();alert('Produto excluído')}};
 $('tf').onsubmit=async e=>{e.preventDefault();if(await post('/api/team',{email:$('email').value})){$('email').value='';load()}};
-$('pixf').onsubmit=async e=>{e.preventDefault();if(await post('/api/pix',{pix:$('pix').value}))alert('Chave salva')};
-$('securityForm').onsubmit=async e=>{e.preventDefault();$('securityError').textContent='';if($('newPassword').value!==$('confirmPassword').value){$('securityError').textContent='As senhas não coincidem.';return}if($('newPassword').value.length<12){$('securityError').textContent='Use pelo menos 12 caracteres.';return}const result=await post('/api/change-password',{currentPassword:$('currentPassword').value,newPassword:$('newPassword').value,otp:$('passwordOtp').value});if(result){alert('Senha alterada. Entre novamente com a nova senha e seu autenticador.');location.reload()}};
-$('outAll').onclick=async()=>{if(confirm('Encerrar todas as sessões administrativas, inclusive outros dispositivos?')){await post('/api/logout-all',{});location.reload()}};
+$('pixf').onsubmit=async e=>{e.preventDefault();const otp=prompt('Código 2FA para trocar a chave Pix');if(otp&&await post('/api/pix',{pix:$('pix').value,otp}))alert('Chave salva')};
 $('out').onclick=async()=>{await post('/api/logout',{});location.reload()};
 for(const b of document.querySelectorAll('aside [data-v]'))b.onclick=()=>{for(const x of document.querySelectorAll('aside [data-v]')){x.className=x===b?'on':'';$(x.dataset.v).hidden=x!==b}};
 fetch('/api/config').then(r=>r.json()).then(({google:id})=>{if(!id)return;document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){window.google.accounts.id.initialize({client_id:id,callback:r=>{cred=r.credential;enter()}});window.google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:380})}}))});

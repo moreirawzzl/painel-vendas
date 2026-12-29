@@ -1,46 +1,42 @@
 # KZ CHEATS
 
-Loja KZ CHEATS com catálogo, prévia de produtos, checkout Pix, conta do cliente e página **Meus pedidos**. O painel administrativo mantém autenticação reforçada com Argon2id, TOTP, códigos de recuperação e sessões revogáveis.
+Loja e painel administrativo em Node.js, com armazenamento persistente local em JSON.
 
-## Executar
+## Executar localmente
 
 Requer Node.js 18 ou superior.
 
 ```bash
-npm install
 npm start
 ```
 
-Loja: `http://localhost:3000`  
-Painel: `http://localhost:3000/admin`  
-Meus pedidos: `http://localhost:3000/meus-pedidos`
+Loja: http://localhost:3000  
+Painel administrativo: http://localhost:3000/admin
 
-Na primeira inicialização, o terminal mostra a senha inicial do usuário `dono`. Copie-a e guarde-a em local seguro: depois da migração para Argon2id ela não será exibida novamente.
+Na primeira inicialização, o terminal mostra o usuário `dono` e uma senha aleatória. Entre no painel e conclua a configuração do autenticador de dois fatores (2FA). Configure a chave Pix antes de receber pedidos.
 
-## Segurança obrigatória
+## Conta do cliente e pedidos
 
-Defina `NODE_ENV=production` quando o servidor estiver atrás de HTTPS. Antes de configurar o autenticador, gere uma chave estável de 32 bytes em Base64:
+O cliente precisa criar uma conta ou entrar com e-mail e senha antes de comprar. A senha é armazenada como hash com scrypt; o site não grava a senha em texto puro.
 
-```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-```
+A área **Entrar / Meus pedidos** mostra o histórico associado à conta, com código, data, valor, status, chave Pix e entrega quando aprovada. Os pedidos não ficam mais no armazenamento do navegador.
 
-Configure o resultado como `KZ_AUTH_ENCRYPTION_KEY` nas variáveis privadas do servidor. Não perca nem troque essa chave sem um procedimento de rotação: ela protege os segredos TOTP armazenados. Para login Google opcional, configure também `GOOGLE_CLIENT_ID`.
+As contas, sessões e pedidos são gravados em `data/db.json`. Para acessar a mesma conta em outro aparelho, os aparelhos precisam acessar a mesma instalação/servidor. Mantenha a pasta `data/` em armazenamento persistente e faça backup privado. Se apagar essa pasta, perderá as contas e os pedidos desse servidor.
 
-O primeiro acesso administrativo exige configuração de TOTP. Os códigos de recuperação são mostrados uma única vez. A alteração de senha exige a senha atual e um código 2FA novo.
+## WhatsApp
 
-## Clientes, pedidos e vídeos
+O número do bot é usado somente para a confirmação de comprovante, com a mensagem `.confirmar CÓDIGO`.
 
-As senhas de clientes usam Argon2id; hashes antigos em scrypt são atualizados após um login bem-sucedido. Contas, pedidos e sessões ficam em `data/db.json`.
+O suporte normal da loja continua no número de atendimento configurado separadamente no servidor e no rodapé.
 
-Vídeos originais MP4, MOV ou WEBM (até 200 MB) são guardados em `data/videos/` e reproduzidos sem recompressão. A página de produto abre a descrição e o vídeo completo. O player oculta os controles comuns de download, mas não é possível impedir gravação de tela ou extração técnica de um vídeo reproduzido no navegador.
+## Vercel
 
-Mantenha `data/` em armazenamento persistente e faça backups privados. Não publique nem apague essa pasta: ela contém contas, pedidos, sessões e comprovantes. O `.gitignore` exclui esses dados do Git.
+1. Importe o repositório na Vercel (preset "Other").
+2. Crie um Redis (Upstash) em Storage e conecte ao projeto, o que define `KV_REST_API_URL` e `KV_REST_API_TOKEN`.
+3. Defina `ADMIN_PASSWORD` (senha do usuário `dono`, longa) e, para o login Google, `GOOGLE_CLIENT_ID`. No Google Cloud, adicione o endereço do site em "Origens JavaScript autorizadas".
 
-O suporte normal da loja é separado do BOT, que recebe exclusivamente a mensagem de confirmação `.confirmar CÓDIGO`.
+O banco na Vercel começa vazio: o conteúdo de `data/db.json` não é copiado. Localmente continua `npm start`.
 
-## Hospedagem
+## Dados e segredos
 
-Este projeto usa um servidor Node.js persistente e armazenamento em disco. Hospede em um serviço Node/VPS com volume persistente e mantenha uma única instância enquanto utilizar o banco JSON local. Não considere o projeto pronto para Vercel serverless sem migração específica do armazenamento, dos vídeos e das sessões.
-
-Consulte [SECURITY.md](SECURITY.md) para o baseline de segurança e limitações conhecidas.
+A pasta `data/` contém informações operacionais, hashes de senha e sessões. Ela está no `.gitignore` e não deve ser versionada nem compartilhada. Nunca envie `data/db.json` publicamente.

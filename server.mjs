@@ -1,170 +1,44 @@
-import 'dotenv/config';
 import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import argon2 from 'argon2';
-import path from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
-const DB = 'data/db.json', VIDEO_DIR = 'data/videos', MAX_VIDEO_BYTES = 200 * 1024 * 1024, SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
+const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-fs.mkdirSync('data', { recursive: true, mode: 0o700 });
-fs.mkdirSync(VIDEO_DIR, { recursive: true });
-const db = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {
+const KV = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, KT = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const VERCEL = !!process.env.VERCEL;
+const redis = async (...c) => { const j = await (await fetch(KV, { method: 'POST', headers: { authorization: 'Bearer ' + KT }, body: JSON.stringify(c) })).json(); if (j.error) throw Error(j.error); return j.result; };
+const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
+let db, dirty = false;
+const fresh = () => ({
   secret: rnd(32), pix: 'CONFIGURE-SUA-CHAVE-PIX', orders: [], events: {},
-  admins: [{ user: 'dono', pass: rnd(16) }], adminSessions: [], adminChallenges: [], authAttempts: {},
+  admins: [{ user: 'dono', pass: rnd(8), totp: [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('') }],
   products: [{ id: 'p1', title: 'Produto de exemplo', word: 'exemplo', price: 2990, delivery: 'Seu link aqui', frames: [],
     text: '#f4f7fb', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }]
-};
-db.customers ??= [];
-db.customerSessions ??= [];
-db.admins ??= [];
-db.adminSessions ??= [];
-db.adminChallenges ??= [];
-db.authAttempts ??= {};
-const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db), { mode: 0o600 }); fs.renameSync(DB + '.tmp', DB); };
-
-const AUTH_KEY = (() => {
-  const raw = String(process.env.KZ_AUTH_ENCRYPTION_KEY || '').trim();
-  if (/^[a-f0-9]{64}$/i.test(raw)) return Buffer.from(raw, 'hex');
-  try { const value = Buffer.from(raw, 'base64'); return value.length === 32 ? value : null; } catch { return null; }
-})();
-const encryptTotp = value => {
-  if (!AUTH_KEY) throw new Error('KZ_AUTH_ENCRYPTION_KEY ausente');
-  const iv = crypto.randomBytes(12), cipher = crypto.createCipheriv('aes-256-gcm', AUTH_KEY, iv);
-  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-  return { iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') };
-};
-const decryptTotp = value => {
-  if (!AUTH_KEY || !value?.iv || !value?.tag || !value?.data) return null;
-  try {
-    const decipher = crypto.createDecipheriv('aes-256-gcm', AUTH_KEY, Buffer.from(value.iv, 'base64'));
-    decipher.setAuthTag(Buffer.from(value.tag, 'base64'));
-    return Buffer.concat([decipher.update(Buffer.from(value.data, 'base64')), decipher.final()]).toString('utf8');
-  } catch { return null; }
-};
-const sha256 = value => crypto.createHash('sha256').update(String(value)).digest('hex');
-const safeEqual = (a, b) => {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
-};
-const verifyTotpStep = (value, code, lastStep = -1) => {
-  if (!/^\d{6}$/.test(String(code || ''))) return -1;
-  const current = Math.floor(Date.now() / 30000);
-  for (let step = current - 1; step <= current + 1; step++) {
-    if (step > lastStep && safeEqual(totp(value, step), code)) return step;
-  }
-  return -1;
-};
-const newRecoveryCodes = () => Array.from({ length: 10 }, () => {
-  const raw = crypto.randomBytes(16).toString('hex').toUpperCase();
-  return raw.match(/.{1,8}/g).join('-');
 });
-const recoveryDigest = code => sha256(String(code || '').replace(/[^a-f0-9]/gi, '').toUpperCase());
-const consumeSecondFactor = (account, code) => {
-  const value = decryptTotp(account?.totpEncrypted);
-  const step = value ? verifyTotpStep(value, code, Number(account.lastTotpStep ?? -1)) : -1;
-  if (step >= 0) { account.lastTotpStep = step; return true; }
-  const digest = recoveryDigest(code);
-  const index = (account?.recoveryCodes || []).findIndex(item => safeEqual(item, digest));
-  if (index >= 0) { account.recoveryCodes.splice(index, 1); return true; }
-  return false;
-};
-const cookieName = process.env.NODE_ENV === 'production' ? '__Host-kz_admin' : 'kz_admin';
-const adminCookie = token => cookieName + '=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800' + (process.env.NODE_ENV === 'production' ? '; Secure' : '');
-const clearAdminCookie = () => cookieName + '=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' + (process.env.NODE_ENV === 'production' ? '; Secure' : '');
-const readCookie = (req, name) => new RegExp('(?:^|; )' + name + '=([a-f0-9]{64})(?:;|$)', 'i').exec(req.headers.cookie || '')?.[1] || '';
-const adminSessionForRequest = req => {
-  const token = readCookie(req, cookieName);
-  if (!token) return null;
-  const tokenHash = sha256(token), now = Date.now();
-  const session = db.adminSessions.find(item => item.tokenHash === tokenHash && item.expiresAt > now);
-  if (!session) return null;
-  const account = db.admins.find(item => item.user === session.user);
-  return account ? { user: account.user, tokenHash, session } : null;
-};
-const authLimit = (key, max, windowMs) => {
-  const now = Date.now(), rows = (db.authAttempts[key] || []).filter(t => now - t < windowMs);
-  if (Object.keys(db.authAttempts).length > 5000) {
-    for (const [storedKey, timestamps] of Object.entries(db.authAttempts)) {
-      if (!Array.isArray(timestamps) || !timestamps.length || now - timestamps[timestamps.length - 1] > 24 * 60 * 60 * 1000) delete db.authAttempts[storedKey];
-    }
-    const keys = Object.keys(db.authAttempts);
-    if (keys.length > 5000) for (const staleKey of keys.slice(0, keys.length - 4500)) delete db.authAttempts[staleKey];
-  }
-  if (rows.length >= max) { db.authAttempts[key] = rows; save(); return true; }
-  rows.push(now); db.authAttempts[key] = rows; save(); return false;
-};
-const beginAdminChallenge = (req, account) => {
-  if (!AUTH_KEY) return null;
-  const raw = rnd(32), now = Date.now(), setup = !account.twoFactorEnabled;
-  const pendingSecret = setup ? secret() : null;
-  db.adminChallenges = db.adminChallenges.filter(item => item.expiresAt > now);
-  db.adminChallenges.push({
-    tokenHash: sha256(raw), user: account.user, createdAt: now, expiresAt: now + 5 * 60 * 1000,
-    attempts: 0, ipHash: sha256(req.socket.remoteAddress || ''), uaHash: sha256(req.headers['user-agent'] || ''),
-    pendingSecret: pendingSecret ? encryptTotp(pendingSecret) : null
-  });
-  save();
-  return setup
-    ? { need: 'setup', challenge: raw, secret: pendingSecret, uri: 'otpauth://totp/KZ%20CHEATS:' + encodeURIComponent(account.user) + '?secret=' + pendingSecret + '&issuer=KZ%20CHEATS' }
-    : { need: 'code', challenge: raw };
-};
-const finishAdminLogin = (req, challenge, code) => {
-  const tokenHash = sha256(challenge || ''), now = Date.now();
-  const pending = db.adminChallenges.find(item => item.tokenHash === tokenHash && item.expiresAt > now);
-  if (!pending || pending.ipHash !== sha256(req.socket.remoteAddress || '') || pending.uaHash !== sha256(req.headers['user-agent'] || '')) return null;
-  const account = db.admins.find(item => item.user === pending.user);
-  if (!account) return null;
-  let recoveryCodes = [];
-  if (pending.pendingSecret) {
-    const pendingSecret = decryptTotp(pending.pendingSecret);
-    const step = pendingSecret ? verifyTotpStep(pendingSecret, code, -1) : -1;
-    if (step < 0) { pending.attempts++; if (pending.attempts >= 5) db.adminChallenges = db.adminChallenges.filter(item => item !== pending); save(); return false; }
-    account.totpEncrypted = pending.pendingSecret;
-    account.twoFactorEnabled = true;
-    account.lastTotpStep = step;
-    recoveryCodes = newRecoveryCodes();
-    account.recoveryCodes = recoveryCodes.map(recoveryDigest);
-  } else {
-    if (!consumeSecondFactor(account, code)) {
-      pending.attempts++;
-      if (pending.attempts >= 5) db.adminChallenges = db.adminChallenges.filter(item => item !== pending);
-      save(); return false;
-    }
-  }
-  db.adminChallenges = db.adminChallenges.filter(item => item !== pending);
-  db.adminSessions = db.adminSessions.filter(item => item.expiresAt > now);
-  const rawSession = rnd(32);
-  db.adminSessions.push({ tokenHash: sha256(rawSession), user: account.user, createdAt: now, expiresAt: now + 8 * 60 * 60 * 1000, lastSeenAt: now });
-  save();
-  return { recoveryCodes, cookie: adminCookie(rawSession) };
-};
-const migrateAdminCredentials = async () => {
-  let changed = false, initialPassword = null;
-  for (const account of db.admins) {
-    if (typeof account.pass === 'string' && account.pass) {
-      if (account.user === 'dono' && !account.passwordHash) initialPassword = account.pass;
-      account.passwordHash = await argon2.hash(account.pass, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
-      delete account.pass; changed = true;
-    }
-    account.twoFactorEnabled = typeof account.twoFactorEnabled === 'boolean' ? account.twoFactorEnabled : !!account.ok;
-    delete account.ok;
-    account.recoveryCodes ??= [];
-    if (account.totp && AUTH_KEY) {
-      account.totpEncrypted = encryptTotp(account.totp);
-      delete account.totp; changed = true;
-    }
-  }
-  if (changed) save();
-  if (initialPassword) console.log('KZ CHEATS — senha inicial do painel (copie agora; ela não será exibida novamente): ' + initialPassword);
-};
-await migrateAdminCredentials();
-
-if (db.products.length === 1 && db.products[0].title === 'Produto de exemplo') db.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
+const init = d => {
+  d ??= fresh();
+  d.customers ??= []; d.customerSessions ??= []; d.sessions ??= [];
+  if (d.products.length === 1 && d.products[0].title === 'Produto de exemplo') d.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
-save();
-
+  for (const a of d.admins) a.totp ||= secret();
+  if (process.env.ADMIN_PASSWORD) d.admins[0].pass = process.env.ADMIN_PASSWORD;
+  return d;
+};
+const save = () => { dirty = true; };
+const load = async () => {
+  if (!KV) { if (VERCEL) throw Error('Configure o Upstash Redis'); db ??= init(fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : null); return; }
+  let raw = await redis('GET', 'kz:db');
+  if (!raw) { await redis('SET', 'kz:db', JSON.stringify(init()), 'NX'); raw = await redis('GET', 'kz:db'); }
+  db = init(JSON.parse(raw));
+};
+const flush = async () => {
+  if (!dirty) return; dirty = false;
+  if (KV) return redis('SET', 'kz:db', JSON.stringify(db));
+  fs.mkdirSync('data', { recursive: true }); fs.writeFileSync(DB + '.tmp', JSON.stringify(db)); fs.renameSync(DB + '.tmp', DB);
+};
 const hits = new Map();
 const limit = (key, max, ms) => {
   const now = Date.now(), list = (hits.get(key) || []).filter(t => now - t < ms);
@@ -191,8 +65,7 @@ const passwordMatches = (password, account) => {
     return saved.length === candidate.length && crypto.timingSafeEqual(saved, candidate);
   } catch { return false; }
 };
-const customerCookieName = process.env.NODE_ENV === 'production' ? '__Host-kz_customer' : 'kz_customer';
-const customerToken = req => new RegExp('(?:^|; )' + customerCookieName + '=([a-f0-9]{64})(?:;|$)', 'i').exec(req.headers.cookie || '')?.[1] || '';
+const customerToken = req => /(?:^|; )kz_customer=([a-f0-9]{64})(?:;|$)/i.exec(req.headers.cookie || '')?.[1] || '';
 const customerForRequest = req => {
   const token = customerToken(req);
   if (!token) return null;
@@ -209,25 +82,25 @@ const startCustomerSession = (res, account) => {
     tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
     customerId: account.id, createdAt: now, expiresAt: now + CUSTOMER_SESSION_TTL
   });
-  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = VERCEL || process.env.NODE_ENV === 'production' ? '; Secure' : '';
   save();
-  return { 'set-cookie': customerCookieName + '=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
+  return { 'set-cookie': 'kz_customer=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
 };
 const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt });
 
-const okTotp = (a, code) => consumeSecondFactor(a, code);
-const body = req => new Promise((ok, no) => {
+const okTotp = (a, code) => { const s = Math.floor(Date.now() / 3e4); return [s - 1, s, s + 1].some(x => totp(a.totp, x) === code); };
+const googleEmail = async credential => {
+  const t = await (await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential))).json();
+  return process.env.GOOGLE_CLIENT_ID && t.aud === process.env.GOOGLE_CLIENT_ID && t.email_verified === 'true' ? t.email.toLowerCase() : null;
+};
+const body = req => req.body !== undefined ? Promise.resolve(req.body) : new Promise((ok, no) => {
   let s = '';
   req.on('data', d => { s += d; if (s.length > 6e6) { no(Error('grande')); req.destroy(); } });
   req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { no(e); } });
 });
 const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff';
-const requireSafeVideoPath = filename => {
-  if (typeof filename !== 'string' || !/^[a-f0-9-]+\.(mp4|mov|webm)$/.test(filename)) return null;
-  return path.join(VIDEO_DIR, filename);
-};
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v);
-const pub = ({ delivery, videoFile, ...p }) => ({ ...p, videoUrl: videoFile ? '/media/' + encodeURIComponent(p.id) : null, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
+const pub = ({ delivery, video, ...p }) => ({ ...p, video: !!video, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
 const expirePendingOrders = () => {
   const now = Date.now();
   let changed = false;
@@ -252,120 +125,29 @@ function stats() {
     week: sum(now - 7 * 864e5), month: sum(Date.UTC(y, m, 1, 3)), days };
 }
 
-http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x'), path = url.pathname, ip = req.socket.remoteAddress;
-  const send = (code, data, type = 'application/json', head = {}) => {
-    const production = process.env.NODE_ENV === 'production';
-    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'cache-control': type === 'application/json' ? 'no-store' : 'no-cache', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin', ...(production ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}), ...head });
+const run = async (req, res) => {
+  const url = new URL(req.url, 'http://x'), path = url.pathname, ip = VERCEL ? String(req.headers['x-forwarded-for'] || '').split(',')[0] : req.socket.remoteAddress;
+  const send = async (code, data, type = 'application/json', head = {}) => {
+    if (req.method === 'POST' || !KV) await flush();
+    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'cache-control': 'no-store', ...head });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
-  if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
-    const origin = req.headers.origin;
-    if (origin) {
-      try { const parsed = new URL(origin); if (parsed.host !== req.headers.host || (process.env.NODE_ENV === 'production' && parsed.protocol !== 'https:')) return send(403, { error: 'Origem da requisição não permitida.' }); }
-      catch { return send(403, { error: 'Origem da requisição inválida.' }); }
-    } else if (req.headers['sec-fetch-site'] === 'cross-site') return send(403, { error: 'Origem da requisição não permitida.' });
-  }
   try {
-    if (req.method === 'GET' && path === '/') return send(200, fs.readFileSync('public/index.html'), 'text/html');
-    if (req.method === 'GET' && path === '/meus-pedidos')
-      return send(200, fs.readFileSync('public/pedidos.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
-    if (req.method === 'GET' && ['/admin', '/login'].includes(path))
-      return send(200, fs.readFileSync('public/admin.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
-    if (req.method === 'GET' && path.startsWith('/media/')) {
-      let productId;
-      try { productId = decodeURIComponent(path.slice('/media/'.length)); } catch { return send(404, { error: 'Vídeo não encontrado' }); }
-      const product = db.products.find(item => item.id === productId && item.videoFile);
-      if (!product) return send(404, { error: 'Vídeo não encontrado' });
-      const filePath = requireSafeVideoPath(product.videoFile);
-      if (!filePath || !fs.existsSync(filePath)) return send(404, { error: 'Vídeo não encontrado' });
-      const stat = fs.statSync(filePath);
-      const ext = product.videoFile.split('.').pop();
-      const mime = ({ mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' })[ext] || 'application/octet-stream';
-      const headers = { 'content-type': mime, 'accept-ranges': 'bytes', 'content-length': stat.size,
-        'content-disposition': 'inline', 'cache-control': 'private, no-store',
-        'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
-      if (req.headers.range) {
-        const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
-        if (!match) return send(416, { error: 'Intervalo inválido' }, 'application/json', { 'content-range': 'bytes */' + stat.size });
-        let start = match[1] ? Number(match[1]) : Math.max(0, stat.size - Number(match[2]));
-        let end = match[2] && match[1] ? Number(match[2]) : stat.size - 1;
-        if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start > end || start >= stat.size)
-          return send(416, { error: 'Intervalo inválido' }, 'application/json', { 'content-range': 'bytes */' + stat.size });
-        end = Math.min(end, stat.size - 1);
-        res.writeHead(206, { ...headers, 'content-length': end - start + 1, 'content-range': 'bytes ' + start + '-' + end + '/' + stat.size });
-        if (req.method === 'HEAD') return res.end();
-        return fs.createReadStream(filePath, { start, end }).pipe(res);
-      }
-      res.writeHead(200, headers);
-      if (req.method === 'HEAD') return res.end();
-      return fs.createReadStream(filePath).pipe(res);
-    }
+    if (req.method === 'GET' && ['/', '/admin', '/meus-pedidos'].includes(path))
+      return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
+    dirty = false;
+    await load();
     expirePendingOrders();
     if (req.method === 'GET' && path === '/api/products') return send(200, db.products.map(pub));
     if (req.method === 'GET' && path === '/api/order') {
       const o = db.orders.find(o => o.code === url.searchParams.get('code') && o.token === url.searchParams.get('token'));
       if (!o) return send(404, { error: 'Não encontrado' });
-      return send(200, { status: o.status, expiresAt: o.expiresAt || o.at + ORDER_TTL, delivery: o.status === 'pago' ? db.products.find(p => p.id === o.product)?.delivery : null });
+      return send(200, { status: o.status, expiresAt: o.expiresAt || o.at + ORDER_TTL, delivery: o.status === 'pago' ? o.delivery || db.products.find(p => p.id === o.product)?.delivery : null });
     }
-    const admin = adminSessionForRequest(req);
-    const logged = !!admin;
-
-    if (req.method === 'POST' && path === '/api/product-video') {
-      if (!logged) return send(401, { error: 'Entre no painel para enviar o vídeo.' });
-      const productId = String(url.searchParams.get('productId') || '');
-      const product = db.products.find(item => item.id === productId);
-      if (!product) return send(404, { error: 'Produto não encontrado. Salve o anúncio antes de enviar o vídeo.' });
-      const mime = String(req.headers['content-type'] || '').split(';')[0].toLowerCase();
-      const ext = ({ 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' })[mime];
-      if (!ext) return send(415, { error: 'Use um vídeo MP4, MOV ou WEBM.' });
-      const filename = crypto.randomUUID() + '.' + ext;
-      const tempName = filename + '.upload';
-      const finalPath = requireSafeVideoPath(filename);
-      const tempPath = path.join(VIDEO_DIR, tempName);
-      let bytes = 0, failed = false, responded = false;
-      const output = fs.createWriteStream(tempPath, { flags: 'wx' });
-      const fail = (code, message) => {
-        if (responded) return;
-        responded = true;
-        try { fs.unlinkSync(tempPath); } catch {}
-        if (!res.headersSent && !res.destroyed) send(code, { error: message });
-      };
-      req.on('data', chunk => {
-        bytes += chunk.length;
-        if (bytes > MAX_VIDEO_BYTES && !failed) {
-          failed = true;
-          req.unpipe(output);
-          output.destroy();
-          fail(413, 'O vídeo ultrapassa o limite de 200 MB.');
-        }
-      });
-      output.on('error', () => { if (!failed) fail(500, 'Falha ao salvar o vídeo.'); });
-      output.on('finish', () => {
-        if (failed || responded) return;
-        try {
-          const handle = fs.openSync(tempPath, 'r'), header = Buffer.alloc(16);
-          const count = fs.readSync(handle, header, 0, 16, 0); fs.closeSync(handle);
-          const mp4 = count >= 12 && header.toString('ascii', 4, 8) === 'ftyp';
-          const webm = count >= 4 && header.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
-          if (!(mp4 || webm) || (ext === 'webm' && !webm) || (ext !== 'webm' && !mp4)) return fail(415, 'O arquivo não parece ser um vídeo ' + ext.toUpperCase() + ' válido.');
-          fs.renameSync(tempPath, finalPath);
-          const old = product.videoFile;
-          product.videoFile = filename;
-          save();
-          if (old && old !== filename) {
-            const oldPath = requireSafeVideoPath(old);
-            if (oldPath && fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-          }
-          responded = true;
-          send(200, { videoUrl: '/media/' + encodeURIComponent(product.id), size: bytes });
-        } catch { fail(500, 'Não foi possível finalizar o envio do vídeo.'); }
-      });
-      req.on('aborted', () => { failed = true; output.destroy(); fail(400, 'Envio interrompido.'); });
-      req.pipe(output);
-      return;
-    }
+    const sid = sha(/(?:^|; )sid=(\w+)/.exec(req.headers.cookie || '')?.[1]);
+    const admin = db.sessions.find(x => x.h === sid);
+    const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
     const customer = customerForRequest(req);
     if (req.method === 'GET' && path === '/api/me')
       return send(200, { user: customer ? { id: customer.id, email: customer.email, createdAt: customer.createdAt } : null });
@@ -374,69 +156,54 @@ http.createServer(async (req, res) => {
       const orders = db.orders.filter(o => o.customerId === customer.id).sort((a,b) => b.at-a.at).map(o => ({
         code: o.code, title: o.title, price: o.price, status: o.status, at: o.at, paidAt: o.paidAt || null,
         expiresAt: o.expiresAt || o.at + ORDER_TTL, pixKey: o.status === 'pendente' && (o.pixKey || db.pix) !== 'CONFIGURE-SUA-CHAVE-PIX' ? (o.pixKey || db.pix) : null,
-        delivery: o.status === 'pago' ? (db.products.find(p => p.id === o.product)?.delivery || null) : null
+        delivery: o.status === 'pago' ? (o.delivery || db.products.find(p => p.id === o.product)?.delivery || null) : null
       }));
       return send(200, { orders });
     }
     if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null });
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
-      return send(200, { stats: stats(), products: db.products, orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.twoFactorEnabled })) });
+      return send(200, { stats: stats(), products: db.products, orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.ok })) });
+    }
+    if (req.method === 'POST' && path === '/api/video') {
+      const p = logged && db.products.find(x => x.id === url.searchParams.get('id'));
+      if (!p || VERCEL || req.headers['content-type'] !== 'video/mp4') return send(400, { error: VERCEL ? 'Na Vercel, cole o link https do vídeo.' : 'Envio não permitido' });
+      fs.mkdirSync('data/videos', { recursive: true });
+      const tmp = 'data/videos/' + p.id + '.tmp'; let size = 0;
+      await pipeline(req, async function* (src) { for await (const c of src) { if ((size += c.length) > 300e6) throw Error('grande'); yield c; } }, fs.createWriteStream(tmp));
+      fs.renameSync(tmp, 'data/videos/' + p.id); p.video = 'local'; save();
+      return send(200, {});
     }
     if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return send(404, { error: 'Nada aqui' });
     const b = await body(req);
     if (path === '/api/customer/register' || path === '/api/customer/login') {
+      if (limit(ip + 'customer-auth', 12, 10 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
       const email = String(b.email || '').trim().toLowerCase();
       const password = String(b.password || '');
-      if (authLimit('customer-ip:' + sha256(ip), 12, 10 * 60 * 1000) || authLimit('customer-email:' + sha256(email), 8, 10 * 60 * 1000))
-        return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
       if (!emailPattern.test(email) || email.length > 254) return send(400, { error: 'Informe um e-mail válido.' });
       if (path === '/api/customer/register') {
-        if (password.length < 12 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 12 e 128 caracteres.' });
-        if (db.customers.some(item => item.email === email)) return send(400, { error: 'Não foi possível concluir o cadastro. Entre na sua conta ou revise os dados informados.' });
-        const passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
-        const account = { id: crypto.randomUUID(), email, passwordHash, passwordAlgorithm: 'argon2id', createdAt: Date.now() };
+        if (password.length < 8 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 8 e 128 caracteres.' });
+        if (db.customers.some(item => item.email === email)) return send(409, { error: 'Este e-mail já tem uma conta. Entre com sua senha.' });
+        const credentials = hashPassword(password);
+        const account = { id: crypto.randomUUID(), email, passwordSalt: credentials.salt, passwordHash: credentials.hash, createdAt: Date.now() };
         db.customers.push(account);
         return send(201, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
       }
       const account = db.customers.find(item => item.email === email);
-      let valid = false;
-      if (account?.passwordAlgorithm === 'argon2id') { try { valid = await argon2.verify(account.passwordHash, password); } catch {} }
-      else if (account?.passwordSalt && account?.passwordHash) {
-        valid = passwordMatches(password, account);
-        if (valid) {
-          account.passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
-          account.passwordAlgorithm = 'argon2id'; delete account.passwordSalt; save();
-        }
-      }
-      if (!valid) return send(401, { error: 'E-mail ou senha incorretos.' });
+      if (!account || !passwordMatches(password, account)) return send(401, { error: 'E-mail ou senha incorretos.' });
       return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
     }
-    if (req.method === 'POST' && path === '/api/customer/google') {
-      const credential = String(b.credential || '').slice(0, 2048);
-      if (!process.env.GOOGLE_CLIENT_ID) return send(503, { error: 'Login Google indisponível no momento.' });
-      if (authLimit('customer-google-ip:' + sha256(ip), 12, 10 * 60 * 1000) ||
-          authLimit('customer-google-token:' + sha256(credential), 8, 10 * 60 * 1000))
-        return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
-      let email = '';
-      try {
-        const response = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
-        const token = response.ok ? await response.json() : {};
-        const validIssuer = ['accounts.google.com', 'https://accounts.google.com'].includes(token.iss);
-        const validExpiry = Number(token.exp) * 1000 > Date.now();
-        if (credential && token.aud === process.env.GOOGLE_CLIENT_ID &&
-            token.email_verified === 'true' && validIssuer && validExpiry)
-          email = String(token.email || '').trim().toLowerCase();
-      } catch {}
-      if (!emailPattern.test(email) || email.length > 254)
-        return send(401, { error: 'Não foi possível validar sua conta Google.' });
-      let account = db.customers.find(item => item.email === email);
-      if (!account) {
-        account = { id: crypto.randomUUID(), email, createdAt: Date.now(), authProvider: 'google' };
-        db.customers.push(account);
-        save();
+    if (path === '/api/customer/google') {
+      const email = await googleEmail(b.credential);
+      if (!email) return send(401, { error: 'Não foi possível validar sua conta Google.' });
+      let a = db.customers.find(c => c.email === email);
+      if (!a) db.customers.push(a = { id: crypto.randomUUID(), email, google: true, createdAt: Date.now() });
+      else if (!a.google) {
+        // o cadastro por senha não confirma o e-mail: quem provou ser o dono assume a conta
+        delete a.passwordHash; delete a.passwordSalt; a.google = true;
+        db.customerSessions = db.customerSessions.filter(x => x.customerId !== a.id);
       }
-      return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
+      return send(200, { user: publicCustomer(a) }, 'application/json', startCustomerSession(res, a));
     }
     if (path === '/api/customer/logout') {
       const tokenHash = customer?.tokenHash;
@@ -444,7 +211,7 @@ http.createServer(async (req, res) => {
         db.customerSessions = db.customerSessions.filter(item => item.tokenHash !== tokenHash);
         save();
       }
-      return send(200, {}, 'application/json', { 'set-cookie': customerCookieName + '=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+      return send(200, {}, 'application/json', { 'set-cookie': 'kz_customer=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
     if (path === '/api/event') {
       if (!['view', 'click'].includes(b.type) || !db.products.some(p => p.id === b.id)) return send(400, {});
@@ -464,72 +231,40 @@ http.createServer(async (req, res) => {
       return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT, botNumber: BOT_CONFIRM, expiresAt: at + ORDER_TTL });
     }
     if (path === '/api/login' || path === '/api/google') {
-      const identity = String(path === '/api/login' ? b.user || '' : b.credential || '').slice(0, 2048);
-      if (authLimit('ip:' + sha256(ip), 8, 10 * 60 * 1000) || authLimit('identity:' + sha256(identity.toLowerCase()), 5, 10 * 60 * 1000))
-        return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
-      if (!AUTH_KEY) return send(503, { error: 'Login administrativo temporariamente indisponível: falta configurar KZ_AUTH_ENCRYPTION_KEY no servidor.' });
-      let account = null;
-      if (path === '/api/login') {
-        account = db.admins.find(item => item.user === String(b.user || ''));
-        let valid = false;
-        if (account?.passwordHash) { try { valid = await argon2.verify(account.passwordHash, String(b.pass || '')); } catch {} }
-        if (!valid) account = null;
-      } else {
-        try {
-          const response = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(b.credential || '')));
-          const token = response.ok ? await response.json() : {};
-          const validIssuer = ['accounts.google.com', 'https://accounts.google.com'].includes(token.iss);
-          const validExpiry = Number(token.exp) * 1000 > Date.now();
-          if (process.env.GOOGLE_CLIENT_ID && token.aud === process.env.GOOGLE_CLIENT_ID && token.email_verified === 'true' && validIssuer && validExpiry)
-            account = db.admins.find(item => item.user === String(token.email || '').toLowerCase());
-        } catch {}
-      }
-      if (!account) return send(401, { error: 'Conta ou senha sem acesso ao painel.' });
-      const challenge = beginAdminChallenge(req, account);
-      if (!challenge) return send(503, { error: 'Não foi possível iniciar a autenticação segura.' });
-      return send(200, challenge);
-    }
-    if (path === '/api/login/verify') {
-      if (authLimit('verify:' + sha256(ip), 12, 10 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
-      const result = finishAdminLogin(req, String(b.challenge || ''), String(b.code || ''));
-      if (!result) return send(401, { error: 'Código inválido ou etapa de autenticação expirada.' });
-      return send(200, { recoveryCodes: result.recoveryCodes, showRecoveryCodes: result.recoveryCodes.length > 0 }, 'application/json', { 'set-cookie': result.cookie });
+      if (limit(ip + 'login', 10, 3e5)) return send(429, { error: 'Muitas tentativas. Aguarde 5 minutos.' });
+      let a;
+      if (path === '/api/login') a = db.admins.find(a => a.user === b.user && a.pass && a.pass === b.pass);
+      else { const email = await googleEmail(b.credential); a = email && db.admins.find(a => a.user === email); }
+      if (!a) return send(401, { error: 'Conta ou senha sem acesso ao painel' });
+      if (!b.code) return send(200, a.ok ? { need: 'code' } : { need: 'setup', secret: a.totp, uri: `otpauth://totp/KZ:${a.user}?secret=${a.totp}&issuer=KZ` });
+      if (!okTotp(a, b.code)) return send(401, { error: 'Código de 6 dígitos incorreto' });
+      a.ok = true; save();
+      const id = rnd(32); db.sessions = db.sessions.filter(x => x.until > Date.now()); db.sessions.push({ h: sha(id), user: a.user, until: Date.now() + 36e5 }); save();
+      return send(200, {}, 'application/json', { 'set-cookie': `sid=${id}; ${VERCEL ? 'Secure; ' : ''}HttpOnly; SameSite=Strict; Path=/; Max-Age=3600` });
     }
     if (!logged) return send(401, { error: 'Entre' });
-    if (path === '/api/change-password') {
-      const account = db.admins.find(item => item.user === admin.user);
-      if (!account?.passwordHash) return send(400, { error: 'Esta conta utiliza login Google e não possui senha local.' });
-      const current = String(b.currentPassword || '');
-      const next = String(b.newPassword || '');
-      if (next.length < 12 || next.length > 128) return send(400, { error: 'A nova senha precisa ter entre 12 e 128 caracteres.' });
-      let currentValid = false;
-      try { currentValid = await argon2.verify(account.passwordHash, current); } catch {}
-      if (!currentValid) return send(401, { error: 'Senha atual incorreta.' });
-      if (!okTotp(account, String(b.otp || ''))) { save(); return send(401, { error: 'Código 2FA inválido ou já utilizado.' }); }
-      account.passwordHash = await argon2.hash(next, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
-      db.adminSessions = db.adminSessions.filter(item => item.user !== admin.user);
-      save();
-      return send(200, { changed: true }, 'application/json', { 'set-cookie': clearAdminCookie() });
-    }
-    if (path === '/api/logout') { db.adminSessions = db.adminSessions.filter(item => item.tokenHash !== admin.tokenHash); save(); return send(200, {}, 'application/json', { 'set-cookie': clearAdminCookie() }); }
-    if (path === '/api/logout-all') { db.adminSessions = db.adminSessions.filter(item => item.user !== admin.user); save(); return send(200, {}, 'application/json', { 'set-cookie': clearAdminCookie() }); }
+    if (path === '/api/logout') { db.sessions = db.sessions.filter(x => x !== admin); save(); return send(200, {}); }
     if (path === '/api/team') {
       const email = String(b.email).trim().toLowerCase();
       if (admin.user !== 'dono') return send(403, { error: 'Só o dono altera a equipe' });
       if (!/^[^@\s]+@gmail\.com$/.test(email)) return send(400, { error: 'Informe um Gmail válido' });
       db.admins = db.admins.filter(a => a.user !== email);
-      db.adminSessions = db.adminSessions.filter(item => item.user !== email);
-      if (!b.remove) db.admins.push({ user: email, twoFactorEnabled: false, recoveryCodes: [] });
+      if (!b.remove) db.admins.push({ user: email, totp: secret() });
       save(); return send(200, {});
     }
-    if (path === '/api/confirm' && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) { save(); return send(401, { error: 'Código 2FA incorreto ou já utilizado.' }); }
-    if (path === '/api/product') {
-      const existing = db.products.find(item => item.id === b.id);
-      const p = { id: b.id || 'p' + rnd(4), title: String(b.title).slice(0, 80), word: String(b.word || '').slice(0, 30),
-        description: String(b.description || '').slice(0, 3000),
+    if (['/api/confirm', '/api/pix', '/api/product/delete'].includes(path) && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto' });
+    if (path === '/api/product/delete') {
+      const p = db.products.find(x => x.id === b.id);
+      if (!p) return send(404, { error: 'Produto não existe' });
+      for (const o of db.orders) if (o.product === p.id) o.delivery = p.delivery;
+      db.products = db.products.filter(x => x !== p);
+      if (!VERCEL) fs.rmSync('data/videos/' + p.id, { force: true });
+    } else if (path === '/api/product') {
+      const p = { id: /^[\w-]{1,40}$/.test(b.id) ? b.id : 'p' + rnd(4), desc: String(b.desc || '').slice(0, 3000), video: b.video === 'local' || /^https:\/\/\S+$/.test(b.video) ? String(b.video).slice(0, 500) : '', title: String(b.title).slice(0, 80), word: String(b.word || '').slice(0, 30),
         price: Math.max(1, Math.round(Number(b.price)) || 1), delivery: String(b.delivery || '').slice(0, 1000),
-        frames: (b.frames || []).filter(img).slice(0, 8), ...(existing?.videoFile ? { videoFile: existing.videoFile } : {}) };
+        frames: (b.frames || []).filter(img).slice(0, 8) };
       for (const k of ['text', 'wordColor', 'bg', 'border', 'bar']) p[k] = color(b[k]);
+      p.colors = Object.fromEntries(Object.entries(b.colors || {}).slice(0, 40).filter(([k, v]) => /^\d{1,2}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)));
       const i = db.products.findIndex(x => x.id === p.id);
       if (i < 0) db.products.push(p); else db.products[i] = p;
       db.products = db.products.filter(x => !x.demo || x.id === p.id);
@@ -539,10 +274,45 @@ http.createServer(async (req, res) => {
       Object.assign(o, { status: 'pago', paidAt: Date.now(), by: admin.user, receipt: b.receipt });
     } else if (path === '/api/pix') db.pix = String(b.pix).slice(0, 200);
     else return send(404, {});
-    save(); send(200, path === '/api/product' ? { id: db.products.find(item => item.id === b.id)?.id || b.id } : {});
+    save(); await send(200, {});
   } catch { send(400, { error: 'Requisição inválida' }); }
-}).listen(Number(process.env.PORT) || 3000, process.env.HOST || '0.0.0.0', () => {
+};
+
+// vídeo completo: sem link direto para o arquivo e sem abrir como página
+async function video(req, res, url) {
+  const data = KV ? JSON.parse(await redis('GET', 'kz:db')) : db;
+  const p = data.products.find(x => x.id === url.searchParams.get('id')), dest = req.headers['sec-fetch-dest'], range = req.headers.range;
+  if (!p?.video || (dest && dest !== 'video')) { res.writeHead(404); return res.end(); }
+  const head = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'private, no-store', 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
+  if (p.video !== 'local') {
+    const r = await fetch(p.video, { headers: range ? { range } : {} });
+    if (!r.ok) throw Error('fonte');
+    for (const h of ['content-length', 'content-range']) if (r.headers.get(h)) head[h] = r.headers.get(h);
+    res.writeHead(r.status, head); return pipeline(Readable.fromWeb(r.body), res);
+  }
+  const file = 'data/videos/' + p.id, size = fs.statSync(file).size;
+  const [, a, z] = /bytes=(\d*)-(\d*)/.exec(range || '') || [];
+  const start = Number(a || 0), end = Math.min(z ? Number(z) : size - 1, size - 1);
+  if (start > end) { res.writeHead(416, { 'content-range': 'bytes */' + size }); return res.end(); }
+  res.writeHead(range ? 206 : 200, { ...head, 'content-length': end - start + 1, ...(range && { 'content-range': `bytes ${start}-${end}/${size}` }) });
+  return pipeline(fs.createReadStream(file, { start, end }), res);
+}
+
+let queue = Promise.resolve();
+export default function handler(req, res) {
+  const url = new URL(req.url, 'http://x');
+  if (req.method === 'GET' && url.pathname === '/api/video') return video(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(404); res.end(); });
+  return queue = queue.then(async () => {
+    const id = rnd(8), lock = KV && req.method === 'POST';
+    try {
+      if (lock) { let ok; for (let i = 0; i < 50 && !(ok = await redis('SET', 'kz:lock', id, 'NX', 'PX', 10000)); i++) await new Promise(r => setTimeout(r, 100)); if (!ok) throw Error('ocupado'); }
+      await run(req, res);
+    } catch { if (!res.writableEnded) { res.writeHead(503); res.end(); } }
+    finally { if (lock && await redis('GET', 'kz:lock').catch(() => 0) === id) await redis('DEL', 'kz:lock').catch(() => {}); }
+  });
+}
+if (!VERCEL) {
+  await load(); save(); await flush();
   const port = Number(process.env.PORT) || 3000;
-  console.log(`Loja: http://localhost:${port}  |  Painel: http://localhost:${port}/admin`);
-  console.log(`usuário: dono  senha: ${db.admins[0].pass}`);
-});
+  http.createServer(handler).listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Loja: http://localhost:${port}  |  Painel: http://localhost:${port}/admin\nusuário: dono  senha: ${db.admins[0].pass}`));
+}
