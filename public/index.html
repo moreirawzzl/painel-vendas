@@ -150,6 +150,41 @@ dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:
 .orders-empty b{display:block;margin-bottom:6px;color:#fff;font-size:14px}
 .account-support{margin-top:16px;color:#888891;font-size:10px}.account-support a{color:#eee;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:680px){.account-modal{width:calc(100vw - 12px);max-height:calc(100vh - 12px)}.account-layout{grid-template-columns:1fr}.account-intro{padding:18px 18px 14px;border-right:0;border-bottom:1px solid #29292e}.account-intro h2{margin:8px 0;font-size:27px}.account-intro p{margin:0}.account-trust{display:none}.account-main{padding:21px 17px}.account-nav{height:56px;padding:0 16px}}
+/* Detalhes do produto e reprodução integral da prévia */
+.preview-modal{width:min(1120px,calc(100vw - 30px));max-width:none;max-height:calc(100vh - 30px);padding:0;border:1px solid #34343a;border-radius:9px;background:#09090b;color:#f4f4f5;box-shadow:0 32px 110px #000e;overflow:auto}
+.preview-modal::backdrop{background:#000e;backdrop-filter:blur(7px)}
+.preview-shell{padding:0}
+.preview-nav{height:65px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #29292e}
+.preview-brand{font:800 23px 'Barlow Condensed',Impact,sans-serif;letter-spacing:.5px}.preview-brand span{color:var(--red)}
+.preview-close{padding:9px 13px;border:1px solid #414149;border-radius:4px;background:#141418;color:#eee;font-size:12px}
+.preview-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.8fr);gap:0;min-height:520px}
+.preview-stage{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:440px;padding:20px;background:radial-gradient(ellipse at center,#17171b 0,#08080a 72%);border-right:1px solid #29292e}
+.preview-stage video{display:block;width:100%;height:min(68vh,650px);max-height:650px;object-fit:contain;background:#000;border:1px solid #28282d;border-radius:5px}
+.preview-static{width:100%;height:min(68vh,650px);background-position:center;background-size:contain;background-repeat:no-repeat;background-color:#050506;border:1px solid #28282d;border-radius:5px}
+.preview-video-tag{position:absolute;left:34px;top:34px;padding:7px 10px;border:1px solid #5a2028;border-radius:3px;background:#10090bdf;color:#ff9aa2;font-size:9px;font-weight:700;letter-spacing:1px;pointer-events:none}
+.preview-info{display:flex;flex-direction:column;align-items:stretch;padding:34px 28px}
+.preview-kicker{color:#ff6975;font-size:10px;font-weight:700;letter-spacing:1.6px}
+.preview-info h2{margin:11px 0 12px;font:800 37px 'Barlow Condensed',Impact,sans-serif;line-height:1.02}
+.preview-description{color:#aaaab2;font-size:13px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.preview-divider{height:1px;margin:24px 0;border:0;background:#29292e}
+.preview-meta{display:flex;align-items:center;gap:8px;color:#8f8f98;font-size:10px;line-height:1.55}
+.preview-meta-dot{width:7px;height:7px;border-radius:50%;background:#44c27d;box-shadow:0 0 10px #44c27d70}
+.preview-purchase{margin-top:auto;padding-top:26px}
+.preview-price-label{display:block;color:#8c8c95;font-size:9px;font-weight:700;letter-spacing:1.3px}
+.preview-price{display:block;margin:5px 0 17px;color:#fff;font:800 34px 'Barlow Condensed',sans-serif}
+.preview-buy{width:100%;padding:15px;border:1px solid #f02b3d;border-radius:4px;background:linear-gradient(100deg,#f12637,#b90018);color:#fff;font-size:13px;font-weight:700;box-shadow:0 8px 28px #e61c2b25}
+.preview-safe{margin:12px 0 0;color:#777780;font-size:10px;line-height:1.55;text-align:center}
+.media-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #ffffff50;border-radius:4px;background:#09090bdc;color:#fff;font-size:10px;font-weight:700;letter-spacing:1px;pointer-events:none;box-shadow:0 8px 25px #0009;backdrop-filter:blur(5px)}
+.media-play i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--red);font-style:normal;font-size:10px}
+.media:hover .media-play{background:#e61c2bdd;border-color:#fff8}
+@media(max-width:780px){
+ .preview-modal{width:calc(100vw - 12px);max-height:calc(100vh - 12px)}
+ .preview-nav{height:56px;padding:0 15px}.preview-layout{grid-template-columns:1fr}
+ .preview-stage{min-height:0;padding:12px;border-right:0;border-bottom:1px solid #29292e}
+ .preview-stage video,.preview-static{height:min(48vh,420px)}
+ .preview-info{padding:23px 19px}.preview-info h2{font-size:31px}.preview-purchase{padding-top:20px}
+ .preview-video-tag{left:23px;top:23px}
+}
 @media(max-width:700px){nav{display:none}input{margin:0 0 12px;width:100%}}
 </style>
 <canvas id="snow"></canvas>
@@ -229,6 +264,26 @@ dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:
     </section>
     <section id="account-profile" class="account-profile" hidden><div class="account-profile-head"><div><span class="account-kicker">VOCÊ ESTÁ CONECTADO</span><h2>Minha conta</h2><div id="account-user-email" class="account-email"></div></div><button id="account-logout" type="button" class="account-logout">Sair</button></div><div class="account-orders-head"><h3>Meus pedidos</h3><span id="orders-count" class="account-orders-count"></span></div><div id="orders-list" class="orders-list"><div class="orders-empty">Carregando seus pedidos…</div></div><p class="account-support">Precisa de ajuda? <a href="https://wa.me/5511978912732" target="_blank" rel="noopener">Fale com o suporte da loja</a>.</p></section>
    </main>
+  </div>
+ </div>
+</dialog>
+<dialog id="product-preview" class="preview-modal" aria-labelledby="pv-title">
+ <div class="preview-shell">
+  <div class="preview-nav"><a class="preview-brand" href="#" aria-label="KZ CHEATS">KZ<span>CHEATS</span></a><button id="pv-close" class="preview-close" type="button">Fechar ×</button></div>
+  <div class="preview-layout">
+   <div class="preview-stage" id="pv-stage" oncontextmenu="return false">
+    <video id="pv-video" controls playsinline preload="metadata" controlsList="nodownload noplaybackrate noremoteplayback" disablePictureInPicture disableRemotePlayback draggable="false" oncontextmenu="return false"></video>
+    <div id="pv-static" class="preview-static" hidden></div>
+    <span class="preview-video-tag">PRÉVIA OFICIAL KZ</span>
+   </div>
+   <aside class="preview-info">
+    <span class="preview-kicker">CONHEÇA O PRODUTO</span>
+    <h2 id="pv-title">Produto</h2>
+    <p id="pv-description" class="preview-description"></p>
+    <hr class="preview-divider">
+    <div class="preview-meta"><span class="preview-meta-dot"></span><span id="pv-format">Vídeo completo · Reprodução no site</span></div>
+    <div class="preview-purchase"><span class="preview-price-label">VALOR DO PRODUTO</span><strong id="pv-price" class="preview-price">R$ 0,00</strong><button id="pv-buy" class="preview-buy" type="button">Comprar agora →</button><p class="preview-safe">Confira a demonstração antes de finalizar sua compra.</p></div>
+   </aside>
   </div>
  </div>
 </dialog>
@@ -358,6 +413,36 @@ $('mine').onclick=()=>openAccount();$('account-close').onclick=()=>$('account').
 
 function title(node,p){node.replaceChildren();p.title.split(p.word||null).forEach((s,i)=>{if(i&&p.word)node.append(el('span',{textContent:p.word,style:'color:'+p.wordColor}));node.append(s)})}
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){post('/api/event',{id:e.target.dataset.id,type:'view'});seen.unobserve(e.target)}}),{threshold:.5});
+function openProductPreview(p){
+  $('pv-title').textContent=p.title;
+  $('pv-description').textContent=(p.description||'Demonstração do produto. Consulte o suporte caso precise de mais informações.').trim();
+  $('pv-price').textContent=brl(p.price);
+  const video=$('pv-video'),still=$('pv-static');
+  video.pause();video.removeAttribute('src');video.load();
+  if(p.videoUrl){
+    video.hidden=false;still.hidden=true;
+    video.src=p.videoUrl;
+    $('pv-format').textContent='Vídeo completo · Reprodução sem cortes';
+    video.load();
+  }else{
+    video.hidden=true;still.hidden=false;
+    still.style.backgroundImage=p.shots?.[0]?'url("'+p.shots[0]+'")':'';
+    $('pv-format').textContent='Prévia em imagens · Vídeo completo ainda não cadastrado';
+  }
+  $('pv-buy').onclick=()=>{closeProductPreview();buy(p)};
+  if(!$('product-preview').open)$('product-preview').showModal();
+  if(p.videoUrl)video.play().catch(()=>{});
+}
+function closeProductPreview(){
+  const video=$('pv-video');
+  video.pause();video.removeAttribute('src');video.load();
+  if($('product-preview').open)$('product-preview').close();
+}
+$('pv-close').onclick=closeProductPreview;
+$('product-preview').addEventListener('click',e=>{if(e.target===$('product-preview'))closeProductPreview()});
+$('product-preview').addEventListener('close',()=>{const v=$('pv-video');v.pause();v.removeAttribute('src');v.load()});
+$('pv-video').addEventListener('contextmenu',e=>e.preventDefault());
+$('pv-video').addEventListener('dragstart',e=>e.preventDefault());
 function render(){
   const term=$('q').value.toLowerCase();let ps=all.filter(p=>p.title.toLowerCase().includes(term));
   if(tab==='fav')ps=ps.filter(p=>favs.includes(p.id));if(tab==='top')ps=ps.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold);
@@ -366,9 +451,9 @@ function render(){
     card.dataset.id=p.id;Object.assign(card.style,{color:p.text,background:p.bg,borderColor:p.border,borderBottomColor:p.bar});
     let t,i=0;const draw=()=>{media.style.backgroundImage='url('+p.shots[i]+')';bar.style.width=t?(i+1)/p.shots.length*100+'%':0};
     const play=()=>{if(!t){t=setInterval(()=>{i=(i+1)%p.shots.length;draw()},550);draw()}},stop=()=>{clearInterval(t);t=i=0;draw()};
-    media.onpointerenter=e=>e.pointerType==='mouse'&&play();media.onpointerleave=e=>e.pointerType==='mouse'&&stop();media.onclick=()=>t?stop():play();draw();
+    media.onpointerenter=e=>e.pointerType==='mouse'&&play();media.onpointerleave=e=>e.pointerType==='mouse'&&stop();media.onclick=()=>openProductPreview(p);draw();
     heart.onclick=e=>{e.stopPropagation();favs=favs.includes(p.id)?favs.filter(x=>x!==p.id):[...favs,p.id];keep('kz_fav',favs);render()};
-    title(h,p);b.onclick=()=>buy(p);media.append(heart,bar);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);seen.observe(card);return card}));
+    title(h,p);b.onclick=()=>buy(p);const playTag=el('span',{className:'media-play'});playTag.append(el('i',{textContent:'▶'}),document.createTextNode('ASSISTIR PRÉVIA'));media.append(heart,bar,playTag);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);seen.observe(card);return card}));
   if(!ps.length)$('grid').append(el('p',{textContent:tab==='fav'?'Toque no coração de um produto para guardar aqui.':tab==='top'?'Ainda não há vendas confirmadas.':'Nenhum produto encontrado.'}));
 }
 function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return;$('hero').style.backgroundImage='url('+p.shots[frame%p.shots.length]+')';title($('htitle'),p);$('hprice').textContent=brl(p.price);$('hbuy').onclick=()=>buy(p);
