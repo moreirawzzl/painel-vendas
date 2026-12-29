@@ -39,6 +39,32 @@ O suporte normal da loja continua no número de atendimento configurado separada
 
 Este projeto é um servidor Node.js persistente, não um aplicativo Next.js/estático para Vercel. Hospede em um serviço que execute `npm start` e forneça armazenamento persistente para a pasta `data/`. Sem volume persistente, pedidos, produtos, contas, equipe e configurações podem ser perdidos quando a instância for recriada. O servidor respeita a variável `PORT` e escuta em `0.0.0.0`.
 
+## Acesso administrativo e segurança
+
+O acesso da equipe fica em **/login** (e também em **/admin**). O painel exige senha e TOTP para todos os administradores. No primeiro acesso, o administrador configura Google Authenticator, Microsoft Authenticator ou outro aplicativo TOTP compatível. A configuração termina somente após validar um código válido.
+
+Depois da configuração inicial, o servidor apresenta **10 códigos de recuperação uma única vez**. Cada código é descartável. Guarde-os fora do computador usado para entrar no painel.
+
+### Segredos obrigatórios
+
+Configure no ambiente do servidor, antes de liberar o painel:
+
+- `NODE_ENV=production`
+- `KZ_AUTH_ENCRYPTION_KEY`: chave aleatória de 32 bytes em Base64. Gere com `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`.
+- `GOOGLE_CLIENT_ID`: somente quando o login Google estiver habilitado.
+
+Também pode usar um arquivo `.env` privado, pois o projeto carrega `dotenv`. **Nunca** envie esse arquivo ao GitHub. Faça backup seguro da chave `KZ_AUTH_ENCRYPTION_KEY`: sem ela, os segredos TOTP criptografados deixam de poder ser lidos. Não troque a chave sem um procedimento de recriptografia.
+
+Na primeira inicialização/migração, a senha aleatória inicial do usuário `dono` é exibida no log uma única vez. Copie-a e guarde-a. Senhas administrativas legadas são migradas para Argon2id; segredos TOTP antigos são criptografados com AES-256-GCM quando a chave estiver configurada.
+
+As sessões administrativas passam a ser persistidas somente como hashes de tokens aleatórios, expiram em 8 horas e podem ser revogadas ao sair. Em produção, o cookie usa o prefixo `__Host-`, `HttpOnly`, `Secure` e `SameSite=Strict`. A autenticação limita tentativas, vincula o desafio 2FA ao cliente que iniciou o login e impede reutilizar o mesmo passo TOTP.
+
+### Atualização
+
+Após atualizar o código, rode `npm install` para instalar as dependências de segurança e configure as variáveis acima no painel de hospedagem. Não apague nem substitua `data/db.json`; ele contém os usuários, pedidos e as sessões persistentes. O servidor bloqueia o login administrativo quando a chave de criptografia não está configurada.
+
+**Limite arquitetural atual:** os dados continuam em JSON local e o rate limit persistente é adequado a uma única instância do servidor. Para múltiplas instâncias ou alta disponibilidade, é necessário migrar autenticação e rate limit para banco de dados compartilhado/Redis. O login dos clientes da loja é separado do login administrativo; o 2FA descrito acima é obrigatório para a equipe.
+
 ## Dados e segredos
 
 A pasta `data/` contém informações operacionais, hashes de senha e sessões. Ela está no `.gitignore` e não deve ser versionada nem compartilhada. Nunca envie `data/db.json` publicamente.
