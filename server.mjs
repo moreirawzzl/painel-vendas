@@ -21,7 +21,7 @@ db.admins ??= [];
 db.adminSessions ??= [];
 db.adminChallenges ??= [];
 db.authAttempts ??= {};
-const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db), { mode: 0o600 }); fs.renameSync(DB + '.tmp', DB, (err) => { if (err) throw err; }); };
+const save = () => { fs.writeFileSync(DB + '.tmp', JSON.stringify(db), { mode: 0o600 }); fs.renameSync(DB + '.tmp', DB); };
 
 const AUTH_KEY = (() => {
   const raw = String(process.env.KZ_AUTH_ENCRYPTION_KEY || '').trim();
