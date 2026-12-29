@@ -340,6 +340,7 @@ async function renderCustomerOrders(){
    const toggle=el('button',{type:'button',className:'order-detail-toggle',textContent:'Ver detalhes'}),details=el('div',{className:'order-details'});details.hidden=true;toggle.onclick=()=>{details.hidden=!details.hidden;toggle.textContent=details.hidden?'Ver detalhes':'Ocultar detalhes'};
    if(order.status==='pendente'){
     details.append(el('p',{textContent:'Seu pedido está reservado. Faça o Pix e envie o comprovante para confirmar.'}));
+    if(!order.pixKey)details.append(el('p',{textContent:'A chave Pix ainda não foi configurada pela loja. Fale com o suporte antes de pagar.'}));
     if(order.pixKey){details.append(el('strong',{textContent:'Chave Pix'}),el('div',{className:'order-pix-key',textContent:order.pixKey}));const copy=el('button',{textContent:'Copiar Pix'});copy.onclick=async()=>{try{await navigator.clipboard.writeText(order.pixKey);copy.textContent='Pix copiado ✓'}catch{copy.textContent='Não foi possível copiar'}};const confirm=el('a',{className:'primary',target:'_blank',rel:'noopener',textContent:'Enviar comprovante pelo WhatsApp'});confirm.href='https://wa.me/5511978986345?text='+encodeURIComponent('.confirmar '+order.code);const actions=el('div',{className:'order-action'});actions.append(copy,confirm);details.append(actions)}
     details.append(el('p',{textContent:'Prazo para pagamento: até 30 minutos após a criação do pedido.'}));
    }else if(order.status==='pago'){
