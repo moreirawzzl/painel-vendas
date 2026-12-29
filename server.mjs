@@ -106,7 +106,7 @@ http.createServer(async (req, res) => {
       const code = 'KZ-' + rnd(4).toUpperCase(), token = rnd(16);
       const at = Date.now();
       db.orders.push({ code, token, product: p.id, title: p.title, price: p.price, status: 'pendente', at, expiresAt: at + ORDER_TTL }); save();
-      return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT });
+      return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT, expiresAt: at + ORDER_TTL });
     }
     if (path === '/api/login' || path === '/api/google') {
       if (limit(ip + 'login', 10, 3e5)) return send(429, { error: 'Muitas tentativas. Aguarde 5 minutos.' });
