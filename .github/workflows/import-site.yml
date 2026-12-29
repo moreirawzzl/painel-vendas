@@ -1,0 +1,157 @@
+name: Import refreshed KZ storefront
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+
+jobs:
+  import-storefront:
+    if: github.event.issue.title == 'Import uploaded KZ site'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Download and validate uploaded ZIP
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/moreirawzzl/novo-site/main/painel-vendas-video.zip" \
+            --output /tmp/kz-site.zip
+          python - <<'PY'
+          import zipfile, pathlib
+          archive = pathlib.Path('/tmp/kz-site.zip')
+          with zipfile.ZipFile(archive) as z:
+              if z.testzip():
+                  raise SystemExit('ZIP inválido ou corrompido.')
+              for item in z.infolist():
+                  p = pathlib.PurePosixPath(item.filename)
+                  if p.is_absolute() or '..' in p.parts:
+                      raise SystemExit(f'Caminho inseguro no ZIP: {item.filename}')
+                  if item.file_size > 100 * 1024 * 1024:
+                      raise SystemExit(f'Arquivo maior que o limite: {item.filename}')
+              z.extractall('/tmp/kz-upload')
+          source = pathlib.Path('/tmp/kz-upload/painel-vendas')
+          required = [source/'public/index.html', source/'public/pedidos.html']
+          if not all(p.is_file() for p in required):
+              raise SystemExit('O ZIP não contém a vitrine e a página de pedidos esperadas.')
+          print('ZIP validado; arquivos:', [p.relative_to(source).as_posix() for p in required])
+          PY
+
+      - name: Apply storefront while preserving security
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+
+          source = Path('/tmp/kz-upload/painel-vendas')
+          index = (source/'public/index.html').read_text()
+          old = """function openProduct(p){const v=$('pv-vid');v.hidden=!p.video;$('pv-img').hidden=p.video;$('pv-img').src=p.shots[0];if(p.video){v.poster=p.shots[0];v.src='/api/video?id='+encodeURIComponent(p.id)}
+            title($('pv-title'),p);$('pv-desc').textContent=p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}"""
+          new = """function openProduct(p){const v=$('pv-vid'),videoUrl=p.videoUrl||null;v.hidden=!videoUrl;$('pv-img').hidden=!!videoUrl;$('pv-img').src=p.shots[0];if(videoUrl){v.poster=p.shots[0];v.src=videoUrl}
+            title($('pv-title'),p);$('pv-desc').textContent=p.description||p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}"""
+          if old not in index:
+              raise SystemExit('Não encontrei o trecho esperado de abertura do produto no index.html.')
+          index = index.replace(old, new, 1)
+          Path('public/index.html').write_text(index)
+          shutil.copy2(source/'public/pedidos.html', 'public/pedidos.html')
+
+          server = Path('server.mjs')
+          code = server.read_text()
+          needle = "    if (req.method === 'GET' && ['/admin', '/login'].includes(path))"
+          addition = """    if (req.method === 'GET' && path === '/meus-pedidos')
+              return send(200, fs.readFileSync('public/pedidos.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
+          if (req.method === 'GET' && ['/admin', '/login'].includes(path))"""
+          if code.count(needle) != 1:
+              raise SystemExit('Não encontrei exatamente a rota de páginas do servidor; abortando para não alterar o backend errado.')
+          server.write_text(code.replace(needle, addition, 1))
+
+          readme = """# KZ CHEATS
+
+Loja KZ CHEATS com catálogo, prévia de produtos, checkout Pix, conta do cliente e página **Meus pedidos**. O painel administrativo mantém autenticação reforçada com Argon2id, TOTP, códigos de recuperação e sessões revogáveis.
+
+## Executar
+
+Requer Node.js 18 ou superior.
+
+```bash
+npm install
+npm start
+```
+
+Loja: `http://localhost:3000`  
+Painel: `http://localhost:3000/admin`  
+Meus pedidos: `http://localhost:3000/meus-pedidos`
+
+Na primeira inicialização, o terminal mostra a senha inicial do usuário `dono`. Copie-a e guarde-a em local seguro: depois da migração para Argon2id ela não será exibida novamente.
+
+## Segurança obrigatória
+
+Defina `NODE_ENV=production` quando o servidor estiver atrás de HTTPS. Antes de configurar o autenticador, gere uma chave estável de 32 bytes em Base64:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
+```
+
+Configure o resultado como `KZ_AUTH_ENCRYPTION_KEY` nas variáveis privadas do servidor. Não perca nem troque essa chave sem um procedimento de rotação: ela protege os segredos TOTP armazenados. Para login Google opcional, configure também `GOOGLE_CLIENT_ID`.
+
+O primeiro acesso administrativo exige configuração de TOTP. Os códigos de recuperação são mostrados uma única vez. A alteração de senha exige a senha atual e um código 2FA novo.
+
+## Clientes, pedidos e vídeos
+
+As senhas de clientes usam Argon2id; hashes antigos em scrypt são atualizados após um login bem-sucedido. Contas, pedidos e sessões ficam em `data/db.json`.
+
+Vídeos originais MP4, MOV ou WEBM (até 200 MB) são guardados em `data/videos/` e reproduzidos sem recompressão. A página de produto abre a descrição e o vídeo completo. O player oculta os controles comuns de download, mas não é possível impedir gravação de tela ou extração técnica de um vídeo que é reproduzido no navegador.
+
+Mantenha `data/` em armazenamento persistente e faça backups privados. Não publique nem apague essa pasta: ela contém contas, pedidos, sessões e comprovantes. O `.gitignore` exclui esses dados do Git.
+
+O suporte normal da loja usa um número separado do BOT, que recebe exclusivamente a mensagem de confirmação `.confirmar CÓDIGO`.
+
+## Hospedagem
+
+Este projeto usa um servidor Node.js persistente e armazenamento em disco. Hospede em um serviço Node/VPS com volume persistente e mantenha uma única instância enquanto utilizar o banco JSON local. Não considere o projeto pronto para Vercel serverless sem uma migração específica do armazenamento, dos vídeos e das sessões.
+
+Consulte [SECURITY.md](SECURITY.md) para o baseline de segurança e limitações conhecidas.
+"""
+          Path('README.md').write_text(readme)
+          PY
+
+      - name: Validate source
+        run: |
+          node --check server.mjs
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile, os
+          for html in Path('public').glob('*.html'):
+              for i, script in enumerate(re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script\\s*>', html.read_text(), re.I)):
+                  if not script.strip():
+                      continue
+                  fd, name = tempfile.mkstemp(suffix='.js')
+                  os.write(fd, script.encode())
+                  os.close(fd)
+                  result = subprocess.run(['node', '--check', name], capture_output=True, text=True)
+                  os.unlink(name)
+                  if result.returncode:
+                      raise SystemExit(f'{html} script {i}: {result.stderr}')
+          print('Scripts inline validados.')
+          PY
+          test -f .gitignore
+          grep -q '^data/' .gitignore
+          grep -q 'Argon2id' SECURITY.md
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/index.html public/pedidos.html server.mjs README.md
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração necessária."
+            exit 0
+          fi
+          git commit -m "feat: import refreshed storefront and orders page"
+          git push origin HEAD:main
