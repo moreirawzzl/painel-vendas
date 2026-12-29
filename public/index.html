@@ -115,7 +115,7 @@ dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:
 <main class="w"><section id="produtos"><div class="bar"><h2>Escolha o seu</h2><div class="tabs"><button data-f="all" class="on">Todos</button><button data-f="top">Mais vendidos</button><button data-f="fav">Favoritos</button></div></div><div id="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></section>
 <section id="como"><h2>Como funciona</h2><div class="steps"><div><h3>1. Escolha</h3>Veja a prévia e clique em comprar.</div><div><h3>2. Pague</h3>Faça o Pix e envie o comprovante no WhatsApp.</div><div><h3>3. Receba</h3>Após a conferência, a entrega aparece em Meus pedidos.</div></div></section>
 <section id="duvidas"><h2>Dúvidas</h2><details><summary>Quando recebo?</summary>Assim que o pagamento for conferido.</details><details><summary>Posso pedir reembolso?</summary>Compras online têm direito de arrependimento em 7 dias. Fale com o suporte.</details><details><summary>Fechei a janela, e agora?</summary>Abra Meus pedidos neste mesmo navegador.</details></section></main>
-<footer><div class="w"><div class="logo">KZ<b style="color:var(--red)">CHEATS</b></div><p><a href="https://wa.me/5511978912732" target="_blank" rel="noopener">Suporte: (11) 97891-2732</a></p></div></footer>
+<footer><div class="w"><div class="logo">KZ<b style="color:var(--red)">CHEATS</b></div><p><a href="https://wa.me/5511978986345" target="_blank" rel="noopener">Suporte: +55 11 97898-6345</a></p></div></footer>
 <dialog id="box"><div id="msg"></div><form method="dialog"><button class="ghost">Fechar</button></form></dialog>
 <dialog id="checkout" class="checkout-modal" aria-labelledby="checkout-title">
   <div class="checkout-shell">
@@ -236,7 +236,7 @@ async function buy(p){
     $('ck-whatsapp').textContent='Enviar comprovante no WhatsApp →';
     $('ck-whatsapp').style.pointerEvents='';
     $('ck-whatsapp').style.opacity='';
-    $('ck-whatsapp').href='https://wa.me/'+o.support+'?text='+encodeURIComponent('Olá! Quero enviar o comprovante do pedido '+o.code+'.');
+    $('ck-whatsapp').href='https://wa.me/'+o.support+'?text='+encodeURIComponent('.confirmar '+o.code);
     paintCheckoutStatus('pendente');
     clearInterval(poll);
     clearInterval(countdown);
