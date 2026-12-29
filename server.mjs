@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+import path from 'node:path';
 
 const DB = 'data/db.json', VIDEO_DIR = 'data/videos', MAX_VIDEO_BYTES = 200 * 1024 * 1024, SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
 const rnd = n => crypto.randomBytes(n).toString('hex');
@@ -34,7 +35,7 @@ const totp = (secret, step) => {
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
 };
 const secret = () => [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('');
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const emailPattern = /^[^\\s@]+@[^\\s@]+\.[^\\s@]+$/;
 const hashPassword = (password, salt = rnd(16)) => ({
   salt,
   hash: crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')
@@ -79,8 +80,8 @@ const body = req => new Promise((ok, no) => {
 });
 const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff';
 const requireSafeVideoPath = filename => {
-  if (typeof filename !== 'string' || !/^[a-f0-9-]+\\.(mp4|mov|webm)$/.test(filename)) return null;
-  return require('node:path').join(VIDEO_DIR, filename);
+  if (typeof filename !== 'string' || !/^[a-f0-9-]+\.(mp4|mov|webm)$/.test(filename)) return null;
+  return path.join(VIDEO_DIR, filename);
 };
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v);
 const pub = ({ delivery, videoFile, ...p }) => ({ ...p, videoUrl: videoFile ? '/media/' + encodeURIComponent(p.id) : null, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
@@ -131,7 +132,7 @@ http.createServer(async (req, res) => {
         'content-disposition': 'inline', 'cache-control': 'private, no-store',
         'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
       if (req.headers.range) {
-        const match = /^bytes=(\\d*)-(\\d*)$/.exec(req.headers.range);
+        const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
         if (!match) return send(416, { error: 'Intervalo inválido' }, 'application/json', { 'content-range': 'bytes */' + stat.size });
         let start = match[1] ? Number(match[1]) : Math.max(0, stat.size - Number(match[2]));
         let end = match[2] && match[1] ? Number(match[2]) : stat.size - 1;
@@ -168,7 +169,7 @@ http.createServer(async (req, res) => {
       const filename = crypto.randomUUID() + '.' + ext;
       const tempName = filename + '.upload';
       const finalPath = requireSafeVideoPath(filename);
-      const tempPath = require('node:path').join(VIDEO_DIR, tempName);
+      const tempPath = path.join(VIDEO_DIR, tempName);
       let bytes = 0, failed = false, responded = false;
       const output = fs.createWriteStream(tempPath, { flags: 'wx' });
       const fail = (code, message) => {
