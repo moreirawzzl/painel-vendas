@@ -57,8 +57,8 @@ const verifyTotpStep = (value, code, lastStep = -1) => {
   return -1;
 };
 const newRecoveryCodes = () => Array.from({ length: 10 }, () => {
-  const raw = crypto.randomBytes(8).toString('hex').toUpperCase();
-  return raw.match(/.{1,4}/g).join('-');
+  const raw = crypto.randomBytes(16).toString('hex').toUpperCase();
+  return raw.match(/.{1,8}/g).join('-');
 });
 const recoveryDigest = code => sha256(String(code || '').replace(/[^a-f0-9]/gi, '').toUpperCase());
 const consumeSecondFactor = (account, code) => {
@@ -184,7 +184,8 @@ const passwordMatches = (password, account) => {
     return saved.length === candidate.length && crypto.timingSafeEqual(saved, candidate);
   } catch { return false; }
 };
-const customerToken = req => /(?:^|; )kz_customer=([a-f0-9]{64})(?:;|$)/i.exec(req.headers.cookie || '')?.[1] || '';
+const customerCookieName = process.env.NODE_ENV === 'production' ? '__Host-kz_customer' : 'kz_customer';
+const customerToken = req => new RegExp('(?:^|; )' + customerCookieName + '=([a-f0-9]{64})(?:;|$)', 'i').exec(req.headers.cookie || '')?.[1] || '';
 const customerForRequest = req => {
   const token = customerToken(req);
   if (!token) return null;
@@ -203,7 +204,7 @@ const startCustomerSession = (res, account) => {
   });
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   save();
-  return { 'set-cookie': 'kz_customer=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
+  return { 'set-cookie': customerCookieName + '=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
 };
 const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt });
 
@@ -381,15 +382,24 @@ http.createServer(async (req, res) => {
       const password = String(b.password || '');
       if (!emailPattern.test(email) || email.length > 254) return send(400, { error: 'Informe um e-mail válido.' });
       if (path === '/api/customer/register') {
-        if (password.length < 8 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 8 e 128 caracteres.' });
-        if (db.customers.some(item => item.email === email)) return send(409, { error: 'Este e-mail já tem uma conta. Entre com sua senha.' });
-        const credentials = hashPassword(password);
-        const account = { id: crypto.randomUUID(), email, passwordSalt: credentials.salt, passwordHash: credentials.hash, createdAt: Date.now() };
+        if (password.length < 12 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 12 e 128 caracteres.' });
+        if (db.customers.some(item => item.email === email)) return send(400, { error: 'Não foi possível concluir o cadastro. Entre na sua conta ou revise os dados informados.' });
+        const passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+        const account = { id: crypto.randomUUID(), email, passwordHash, passwordAlgorithm: 'argon2id', createdAt: Date.now() };
         db.customers.push(account);
         return send(201, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
       }
       const account = db.customers.find(item => item.email === email);
-      if (!account || !passwordMatches(password, account)) return send(401, { error: 'E-mail ou senha incorretos.' });
+      let valid = false;
+      if (account?.passwordAlgorithm === 'argon2id') { try { valid = await argon2.verify(account.passwordHash, password); } catch {} }
+      else if (account?.passwordSalt && account?.passwordHash) {
+        valid = passwordMatches(password, account);
+        if (valid) {
+          account.passwordHash = await argon2.hash(password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+          account.passwordAlgorithm = 'argon2id'; delete account.passwordSalt; save();
+        }
+      }
+      if (!valid) return send(401, { error: 'E-mail ou senha incorretos.' });
       return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
     }
     if (path === '/api/customer/logout') {
@@ -398,7 +408,7 @@ http.createServer(async (req, res) => {
         db.customerSessions = db.customerSessions.filter(item => item.tokenHash !== tokenHash);
         save();
       }
-      return send(200, {}, 'application/json', { 'set-cookie': 'kz_customer=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
+      return send(200, {}, 'application/json', { 'set-cookie': customerCookieName + '=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
     if (path === '/api/event') {
       if (!['view', 'click'].includes(b.type) || !db.products.some(p => p.id === b.id)) return send(400, {});
