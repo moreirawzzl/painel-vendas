@@ -1,15 +1,16 @@
 name: Import refreshed KZ storefront
 
 on:
-  issues:
-    types: [opened]
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-site.yml"
 
 permissions:
   contents: write
 
 jobs:
   import-storefront:
-    if: github.event.issue.title == 'Import uploaded KZ site'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout main
@@ -40,10 +41,10 @@ jobs:
           required = [source/'public/index.html', source/'public/pedidos.html']
           if not all(p.is_file() for p in required):
               raise SystemExit('O ZIP não contém a vitrine e a página de pedidos esperadas.')
-          print('ZIP validado; arquivos:', [p.relative_to(source).as_posix() for p in required])
+          print('ZIP validado:', [p.name for p in required])
           PY
 
-      - name: Apply storefront while preserving security
+      - name: Apply storefront without downgrading authentication
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -51,13 +52,14 @@ jobs:
 
           source = Path('/tmp/kz-upload/painel-vendas')
           index = (source/'public/index.html').read_text()
-          old = """function openProduct(p){const v=$('pv-vid');v.hidden=!p.video;$('pv-img').hidden=p.video;$('pv-img').src=p.shots[0];if(p.video){v.poster=p.shots[0];v.src='/api/video?id='+encodeURIComponent(p.id)}
-            title($('pv-title'),p);$('pv-desc').textContent=p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}"""
-          new = """function openProduct(p){const v=$('pv-vid'),videoUrl=p.videoUrl||null;v.hidden=!videoUrl;$('pv-img').hidden=!!videoUrl;$('pv-img').src=p.shots[0];if(videoUrl){v.poster=p.shots[0];v.src=videoUrl}
+          start = index.index('function openProduct(p){')
+          end = index.index('\\n', index.index('\\n', start + 1) + 1)
+          old_block = index[start:end]
+          if 'p.video' not in old_block or '/api/video?id=' not in old_block:
+              raise SystemExit('O trecho de vídeo do index não é o esperado; nada foi alterado.')
+          new_block = """function openProduct(p){const v=$('pv-vid'),videoUrl=p.videoUrl||null;v.hidden=!videoUrl;$('pv-img').hidden=!!videoUrl;$('pv-img').src=p.shots[0];if(videoUrl){v.poster=p.shots[0];v.src=videoUrl}
             title($('pv-title'),p);$('pv-desc').textContent=p.description||p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}"""
-          if old not in index:
-              raise SystemExit('Não encontrei o trecho esperado de abertura do produto no index.html.')
-          index = index.replace(old, new, 1)
+          index = index[:start] + new_block + index[end:]
           Path('public/index.html').write_text(index)
           shutil.copy2(source/'public/pedidos.html', 'public/pedidos.html')
 
@@ -68,10 +70,10 @@ jobs:
               return send(200, fs.readFileSync('public/pedidos.html'), 'text/html', { 'cache-control': 'no-store, private', 'referrer-policy': 'strict-origin-when-cross-origin' });
           if (req.method === 'GET' && ['/admin', '/login'].includes(path))"""
           if code.count(needle) != 1:
-              raise SystemExit('Não encontrei exatamente a rota de páginas do servidor; abortando para não alterar o backend errado.')
+              raise SystemExit('Não encontrei exatamente a rota de páginas do servidor.')
           server.write_text(code.replace(needle, addition, 1))
 
-          readme = """# KZ CHEATS
+          Path('README.md').write_text("""# KZ CHEATS
 
 Loja KZ CHEATS com catálogo, prévia de produtos, checkout Pix, conta do cliente e página **Meus pedidos**. O painel administrativo mantém autenticação reforçada com Argon2id, TOTP, códigos de recuperação e sessões revogáveis.
 
@@ -79,46 +81,45 @@ Loja KZ CHEATS com catálogo, prévia de produtos, checkout Pix, conta do client
 
 Requer Node.js 18 ou superior.
 
-```bash
+\x60\x60\x60bash
 npm install
 npm start
-```
+\x60\x60\x60
 
-Loja: `http://localhost:3000`  
-Painel: `http://localhost:3000/admin`  
-Meus pedidos: `http://localhost:3000/meus-pedidos`
+Loja: \x60http://localhost:3000\x60  
+Painel: \x60http://localhost:3000/admin\x60  
+Meus pedidos: \x60http://localhost:3000/meus-pedidos\x60
 
-Na primeira inicialização, o terminal mostra a senha inicial do usuário `dono`. Copie-a e guarde-a em local seguro: depois da migração para Argon2id ela não será exibida novamente.
+Na primeira inicialização, o terminal mostra a senha inicial do usuário \x60dono\x60. Copie-a e guarde-a em local seguro: depois da migração para Argon2id ela não será exibida novamente.
 
 ## Segurança obrigatória
 
-Defina `NODE_ENV=production` quando o servidor estiver atrás de HTTPS. Antes de configurar o autenticador, gere uma chave estável de 32 bytes em Base64:
+Defina \x60NODE_ENV=production\x60 quando o servidor estiver atrás de HTTPS. Antes de configurar o autenticador, gere uma chave estável de 32 bytes em Base64:
 
-```bash
+\x60\x60\x60bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-```
+\x60\x60\x60
 
-Configure o resultado como `KZ_AUTH_ENCRYPTION_KEY` nas variáveis privadas do servidor. Não perca nem troque essa chave sem um procedimento de rotação: ela protege os segredos TOTP armazenados. Para login Google opcional, configure também `GOOGLE_CLIENT_ID`.
+Configure o resultado como \x60KZ_AUTH_ENCRYPTION_KEY\x60 nas variáveis privadas do servidor. Não perca nem troque essa chave sem um procedimento de rotação: ela protege os segredos TOTP armazenados. Para login Google opcional, configure também \x60GOOGLE_CLIENT_ID\x60.
 
 O primeiro acesso administrativo exige configuração de TOTP. Os códigos de recuperação são mostrados uma única vez. A alteração de senha exige a senha atual e um código 2FA novo.
 
 ## Clientes, pedidos e vídeos
 
-As senhas de clientes usam Argon2id; hashes antigos em scrypt são atualizados após um login bem-sucedido. Contas, pedidos e sessões ficam em `data/db.json`.
+As senhas de clientes usam Argon2id; hashes antigos em scrypt são atualizados após um login bem-sucedido. Contas, pedidos e sessões ficam em \x60data/db.json\x60.
 
-Vídeos originais MP4, MOV ou WEBM (até 200 MB) são guardados em `data/videos/` e reproduzidos sem recompressão. A página de produto abre a descrição e o vídeo completo. O player oculta os controles comuns de download, mas não é possível impedir gravação de tela ou extração técnica de um vídeo que é reproduzido no navegador.
+Vídeos originais MP4, MOV ou WEBM (até 200 MB) são guardados em \x60data/videos/\x60 e reproduzidos sem recompressão. A página de produto abre a descrição e o vídeo completo. O player oculta os controles comuns de download, mas não é possível impedir gravação de tela ou extração técnica de um vídeo reproduzido no navegador.
 
-Mantenha `data/` em armazenamento persistente e faça backups privados. Não publique nem apague essa pasta: ela contém contas, pedidos, sessões e comprovantes. O `.gitignore` exclui esses dados do Git.
+Mantenha \x60data/\x60 em armazenamento persistente e faça backups privados. Não publique nem apague essa pasta: ela contém contas, pedidos, sessões e comprovantes. O \x60.gitignore\x60 exclui esses dados do Git.
 
-O suporte normal da loja usa um número separado do BOT, que recebe exclusivamente a mensagem de confirmação `.confirmar CÓDIGO`.
+O suporte normal da loja é separado do BOT, que recebe exclusivamente a mensagem de confirmação \x60.confirmar CÓDIGO\x60.
 
 ## Hospedagem
 
-Este projeto usa um servidor Node.js persistente e armazenamento em disco. Hospede em um serviço Node/VPS com volume persistente e mantenha uma única instância enquanto utilizar o banco JSON local. Não considere o projeto pronto para Vercel serverless sem uma migração específica do armazenamento, dos vídeos e das sessões.
+Este projeto usa um servidor Node.js persistente e armazenamento em disco. Hospede em um serviço Node/VPS com volume persistente e mantenha uma única instância enquanto utilizar o banco JSON local. Não considere o projeto pronto para Vercel serverless sem migração específica do armazenamento, dos vídeos e das sessões.
 
 Consulte [SECURITY.md](SECURITY.md) para o baseline de segurança e limitações conhecidas.
-"""
-          Path('README.md').write_text(readme)
+""")
           PY
 
       - name: Validate source
@@ -140,7 +141,6 @@ Consulte [SECURITY.md](SECURITY.md) para o baseline de segurança e limitações
                       raise SystemExit(f'{html} script {i}: {result.stderr}')
           print('Scripts inline validados.')
           PY
-          test -f .gitignore
           grep -q '^data/' .gitignore
           grep -q 'Argon2id' SECURITY.md
 
@@ -149,9 +149,6 @@ Consulte [SECURITY.md](SECURITY.md) para o baseline de segurança e limitações
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/index.html public/pedidos.html server.mjs README.md
-          if git diff --cached --quiet; then
-            echo "Nenhuma alteração necessária."
-            exit 0
-          fi
+          git diff --cached --quiet && exit 0
           git commit -m "feat: import refreshed storefront and orders page"
           git push origin HEAD:main
