@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/import-site.yml"
+      - ".temporary/run-import.txt"
 
 permissions:
   contents: write
@@ -20,7 +20,9 @@ jobs:
           fetch-depth: 1
 
       - name: Download and validate uploaded ZIP
+        shell: bash
         run: |
+          set -euo pipefail
           curl --fail --location --silent --show-error \
             "https://raw.githubusercontent.com/moreirawzzl/novo-site/main/painel-vendas-video.zip" \
             --output /tmp/kz-site.zip
@@ -45,22 +47,28 @@ jobs:
           PY
 
       - name: Apply storefront without downgrading authentication
+        shell: bash
         run: |
+          set -euo pipefail
           python - <<'PY'
           from pathlib import Path
           import shutil
 
           source = Path('/tmp/kz-upload/painel-vendas')
           index = (source/'public/index.html').read_text()
-          start = index.index('function openProduct(p){')
-          end = index.index('\\n', index.index('\\n', start + 1) + 1)
-          old_block = index[start:end]
-          if 'p.video' not in old_block or '/api/video?id=' not in old_block:
-              raise SystemExit('O trecho de vídeo do index não é o esperado; nada foi alterado.')
-          new_block = """function openProduct(p){const v=$('pv-vid'),videoUrl=p.videoUrl||null;v.hidden=!videoUrl;$('pv-img').hidden=!!videoUrl;$('pv-img').src=p.shots[0];if(videoUrl){v.poster=p.shots[0];v.src=videoUrl}
-            title($('pv-title'),p);$('pv-desc').textContent=p.description||p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}"""
-          index = index[:start] + new_block + index[end:]
-          Path('public/index.html').write_text(index)
+          lines = index.splitlines()
+          at = next((i for i, line in enumerate(lines) if 'function openProduct(p){' in line), None)
+          if at is None or at + 1 >= len(lines):
+              raise SystemExit('Não encontrei a função openProduct no index.')
+          previous = '\\n'.join(lines[at:at+2])
+          if 'p.video' not in previous or '/api/video?id=' not in previous:
+              raise SystemExit('O trecho de vídeo não corresponde à versão esperada.')
+          replacement = [
+              "function openProduct(p){const v=$('pv-vid'),videoUrl=p.videoUrl||null;v.hidden=!videoUrl;$('pv-img').hidden=!!videoUrl;$('pv-img').src=p.shots[0];if(videoUrl){v.poster=p.shots[0];v.src=videoUrl}",
+              "  title($('pv-title'),p);$('pv-desc').textContent=p.description||p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}"
+          ]
+          lines[at:at+2] = replacement
+          Path('public/index.html').write_text('\\n'.join(lines) + '\\n')
           shutil.copy2(source/'public/pedidos.html', 'public/pedidos.html')
 
           server = Path('server.mjs')
@@ -73,7 +81,7 @@ jobs:
               raise SystemExit('Não encontrei exatamente a rota de páginas do servidor.')
           server.write_text(code.replace(needle, addition, 1))
 
-          Path('README.md').write_text("""# KZ CHEATS
+          readme = """# KZ CHEATS
 
 Loja KZ CHEATS com catálogo, prévia de produtos, checkout Pix, conta do cliente e página **Meus pedidos**. O painel administrativo mantém autenticação reforçada com Argon2id, TOTP, códigos de recuperação e sessões revogáveis.
 
@@ -81,45 +89,48 @@ Loja KZ CHEATS com catálogo, prévia de produtos, checkout Pix, conta do client
 
 Requer Node.js 18 ou superior.
 
-\x60\x60\x60bash
+```bash
 npm install
 npm start
-\x60\x60\x60
+```
 
-Loja: \x60http://localhost:3000\x60  
-Painel: \x60http://localhost:3000/admin\x60  
-Meus pedidos: \x60http://localhost:3000/meus-pedidos\x60
+Loja: `http://localhost:3000`  
+Painel: `http://localhost:3000/admin`  
+Meus pedidos: `http://localhost:3000/meus-pedidos`
 
-Na primeira inicialização, o terminal mostra a senha inicial do usuário \x60dono\x60. Copie-a e guarde-a em local seguro: depois da migração para Argon2id ela não será exibida novamente.
+Na primeira inicialização, o terminal mostra a senha inicial do usuário `dono`. Copie-a e guarde-a em local seguro: depois da migração para Argon2id ela não será exibida novamente.
 
 ## Segurança obrigatória
 
-Defina \x60NODE_ENV=production\x60 quando o servidor estiver atrás de HTTPS. Antes de configurar o autenticador, gere uma chave estável de 32 bytes em Base64:
+Defina `NODE_ENV=production` quando o servidor estiver atrás de HTTPS. Antes de configurar o autenticador, gere uma chave estável de 32 bytes em Base64:
 
-\x60\x60\x60bash
+```bash
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-\x60\x60\x60
+```
 
-Configure o resultado como \x60KZ_AUTH_ENCRYPTION_KEY\x60 nas variáveis privadas do servidor. Não perca nem troque essa chave sem um procedimento de rotação: ela protege os segredos TOTP armazenados. Para login Google opcional, configure também \x60GOOGLE_CLIENT_ID\x60.
+Configure o resultado como `KZ_AUTH_ENCRYPTION_KEY` nas variáveis privadas do servidor. Não perca nem troque essa chave sem um procedimento de rotação: ela protege os segredos TOTP armazenados. Para login Google opcional, configure também `GOOGLE_CLIENT_ID`.
 
 O primeiro acesso administrativo exige configuração de TOTP. Os códigos de recuperação são mostrados uma única vez. A alteração de senha exige a senha atual e um código 2FA novo.
 
 ## Clientes, pedidos e vídeos
 
-As senhas de clientes usam Argon2id; hashes antigos em scrypt são atualizados após um login bem-sucedido. Contas, pedidos e sessões ficam em \x60data/db.json\x60.
+As senhas de clientes usam Argon2id; hashes antigos em scrypt são atualizados após um login bem-sucedido. Contas, pedidos e sessões ficam em `data/db.json`.
 
-Vídeos originais MP4, MOV ou WEBM (até 200 MB) são guardados em \x60data/videos/\x60 e reproduzidos sem recompressão. A página de produto abre a descrição e o vídeo completo. O player oculta os controles comuns de download, mas não é possível impedir gravação de tela ou extração técnica de um vídeo reproduzido no navegador.
+Vídeos originais MP4, MOV ou WEBM (até 200 MB) são guardados em `data/videos/` e reproduzidos sem recompressão. A página de produto abre a descrição e o vídeo completo. O player oculta os controles comuns de download, mas não é possível impedir gravação de tela ou extração técnica de um vídeo reproduzido no navegador.
 
-Mantenha \x60data/\x60 em armazenamento persistente e faça backups privados. Não publique nem apague essa pasta: ela contém contas, pedidos, sessões e comprovantes. O \x60.gitignore\x60 exclui esses dados do Git.
+Mantenha `data/` em armazenamento persistente e faça backups privados. Não publique nem apague essa pasta: ela contém contas, pedidos, sessões e comprovantes. O `.gitignore` exclui esses dados do Git.
 
-O suporte normal da loja é separado do BOT, que recebe exclusivamente a mensagem de confirmação \x60.confirmar CÓDIGO\x60.
+O suporte normal da loja é separado do BOT, que recebe exclusivamente a mensagem de confirmação `.confirmar CÓDIGO`.
 
 ## Hospedagem
 
 Este projeto usa um servidor Node.js persistente e armazenamento em disco. Hospede em um serviço Node/VPS com volume persistente e mantenha uma única instância enquanto utilizar o banco JSON local. Não considere o projeto pronto para Vercel serverless sem migração específica do armazenamento, dos vídeos e das sessões.
 
 Consulte [SECURITY.md](SECURITY.md) para o baseline de segurança e limitações conhecidas.
-""")
+"""
+          Path('README.md').write_text(readme)
+          Path('.temporary').mkdir(exist_ok=True)
+          Path('.temporary/run-import.txt').unlink(missing_ok=True)
           PY
 
       - name: Validate source
