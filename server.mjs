@@ -182,8 +182,8 @@ http.createServer(async (req, res) => {
         bytes += chunk.length;
         if (bytes > MAX_VIDEO_BYTES && !failed) {
           failed = true;
+          req.unpipe(output);
           output.destroy();
-          req.destroy();
           fail(413, 'O vídeo ultrapassa o limite de 200 MB.');
         }
       });
