@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 
-const DB = 'data/db.json', SUPPORT = '5511978912732', ORDER_TTL = 30 * 60 * 1000;
+const DB = 'data/db.json', SUPPORT = '5511978986345', ORDER_TTL = 30 * 60 * 1000;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 fs.mkdirSync('data', { recursive: true });
