@@ -256,7 +256,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), path = url.pathname, ip = req.socket.remoteAddress;
   const send = (code, data, type = 'application/json', head = {}) => {
     const production = process.env.NODE_ENV === 'production';
-    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin', ...(production ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}), ...head });
+    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'cache-control': type === 'application/json' ? 'no-store' : 'no-cache', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=()', 'cross-origin-opener-policy': 'same-origin', ...(production ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}), ...head });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
   if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
