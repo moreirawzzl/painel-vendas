@@ -1,0 +1,35 @@
+{
+  "name": "kz-cheats-store",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "db:backup:instructions": "node scripts/print-backup-command.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
+    "next": "16.5.3",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.19.1",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.1",
+    "@types/react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
+  }
+}
