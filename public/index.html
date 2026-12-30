@@ -309,6 +309,7 @@ html[data-theme="light"] .home-showcase-dot[aria-current="true"]{background:#a51
 }
 
 /* Efeito cortina: cada bloco seguinte sobe e cobre o anterior durante a rolagem */
+#home-showcase[hidden]{display:none}
 #home-showcase{position:sticky;top:72px;z-index:2;min-height:calc(100svh - 72px);display:flex;flex-direction:column;justify-content:center;padding-top:42px;padding-bottom:48px;background:#080b0a;box-shadow:0 -24px 70px #0008}
 main>section{position:sticky;min-height:calc(100svh - 72px);display:flex;flex-direction:column;justify-content:center;padding-top:clamp(34px,6vh,70px);padding-bottom:clamp(34px,6vh,70px);background:#080b0a;box-shadow:0 -24px 70px #0008}
 main>#produtos{top:72px;z-index:3;background:linear-gradient(145deg,#081b14,#090b0e 58%,#1d0b10)}
