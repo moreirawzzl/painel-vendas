@@ -41,6 +41,8 @@ O suporte normal da loja continua no número de atendimento configurado separada
 3. Defina `ADMIN_PASSWORD` (senha do usuário `dono`, longa) e, para o login Google da equipe no painel, `GOOGLE_CLIENT_ID`. No Google Cloud, adicione o endereço do site em "Origens JavaScript autorizadas".
 4. Conecte o Descope ao projeto e ative os métodos citados em "Conta do cliente". Se usar domínio próprio, defina `SITE_ORIGIN` com o endereço oficial, por exemplo `https://sualoja.com`.
 
+Para dar acesso total ao painel a um e-mail sem escrevê-lo no código, defina `OWNER_EMAILS` (separe vários por vírgula) junto com `GOOGLE_CLIENT_ID`.
+
 O banco na Vercel começa vazio: o conteúdo de `data/db.json` não é copiado. Localmente continua `npm start`.
 
 ## Dados e segredos
