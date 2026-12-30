@@ -142,6 +142,7 @@ export async function customerAuth({ req, url, db, body, ip, provider = identity
     if (!customer) return fail(401, 'Entre novamente para confirmar a exclusão da conta.');
     const account = db.customers.find(item => item.id === customer.id);
     if (!account?.descopeId) return fail(401, 'Não foi possível validar a sessão. Entre novamente.');
+    if (!provider) return unavailable();
     if (limit('delete-start', account.email, 3, 60 * minute)) return paused();
     return await deliver({ method: 'delete', email: account.email, accountId: account.id });
   }
