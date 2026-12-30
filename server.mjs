@@ -7,6 +7,28 @@ import { customerAuth, customerForRequest, callbackPath, identity } from './cust
 
 const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000;
 const rnd = n => crypto.randomBytes(n).toString('hex');
+const freshHomeSlides = () => [
+  { id: 'kz-home-1', title: 'SEU PRÓXIMO MOD COMEÇA AQUI', text: 'Explore os destaques da KZ CHEATS e encontre o conteúdo certo para o seu jogo.', image: '', button: 'Conhecer produtos', href: '#produtos' },
+  { id: 'kz-home-2', title: 'ESCOLHA O QUE COMBINA COM VOCÊ', text: 'Uma seleção de opções para diferentes jogos e estilos.', image: '', button: 'Ver produtos', href: '#produtos' },
+  { id: 'kz-home-3', title: 'FIQUE DE OLHO NAS NOVIDADES', text: 'Acompanhe os destaques e novidades publicados pela equipe KZ.', image: '', button: 'Explorar agora', href: '#produtos' }
+];
+const safeHomeImage = value => {
+  try { const u = new URL(String(value || '').trim()); return u.protocol === 'https:' ? u.href.slice(0, 1200) : ''; } catch { return ''; }
+};
+const safeHomeLink = value => {
+  const v = String(value || '#produtos').trim().slice(0, 600);
+  if (/^#[A-Za-z][\w-]*$/.test(v)) return v;
+  try { const u = new URL(v); return u.protocol === 'https:' ? u.href : '#produtos'; } catch { return '#produtos'; }
+};
+const cleanHomeSlides = value => (Array.isArray(value) ? value : []).slice(0, 8).map((item, i) => ({
+  id: /^[\w-]{1,48}$/.test(String(item?.id || '')) ? String(item.id) : 'home-' + i,
+  title: String(item?.title || '').trim().slice(0, 90),
+  text: String(item?.text || '').trim().slice(0, 280),
+  image: safeHomeImage(item?.image),
+  button: String(item?.button || 'Ver produtos').trim().slice(0, 40) || 'Ver produtos',
+  href: safeHomeLink(item?.href)
+})).filter(item => item.title);
+
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const KV = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, KT = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const VERCEL = !!process.env.VERCEL;
@@ -18,13 +40,15 @@ const fresh = () => ({
   secret: rnd(32), pix: 'CONFIGURE-SUA-CHAVE-PIX', orders: [], events: {},
   admins: [{ user: 'dono', pass: rnd(8), totp: [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('') }],
   products: [{ id: 'p1', title: 'Produto de exemplo', word: 'exemplo', price: 2990, delivery: 'Seu link aqui', frames: [],
-    text: '#f4f7fb', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }]
+    text: '#f4f7fb', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }],
+  homeSlides: freshHomeSlides()
 });
 const init = d => {
   d ??= fresh();
   d.customers ??= []; d.customerSessions ??= []; d.sessions ??= [];
   if (d.products.length === 1 && d.products[0].title === 'Produto de exemplo') d.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
+  d.homeSlides = cleanHomeSlides(d.homeSlides ?? freshHomeSlides());
   for (const a of d.admins) a.totp ||= secret();
   // In production the owner password belongs only in Vercel's secret store.
   if (VERCEL) delete d.admins[0].pass;
@@ -103,13 +127,14 @@ const run = async (req, res) => {
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
   try {
-    if (req.method === 'GET' && ['/', '/admin', '/meus-pedidos'].includes(path))
-      return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
+    if (req.method === 'GET' && path === '/favicon.svg') return send(200, fs.readFileSync('public/favicon.svg'), 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
+    if (req.method === 'GET' && ['/', '/admin', '/loja', '/meus-pedidos'].includes(path))
+      return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/loja': 'index', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
     // Until the store has persistent storage, serve only the built-in catalogue.
     if (catalogOnly) {
       if (req.method === 'GET') {
-        if (path === '/api/config') return send(200, { google: null, catalogOnly: true });
+        if (path === '/api/config') return send(200, { google: null, customerAuth: false, catalogOnly: true, homeSlides: freshHomeSlides() });
         if (path === '/api/me') return send(200, { user: null });
         if (path === '/api/products') {
           db ??= init();
@@ -142,7 +167,7 @@ const run = async (req, res) => {
       }));
       return send(200, { orders });
     }
-    if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null, customerAuth: !!identity });
+    if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null, customerAuth: !!identity, homeSlides: cleanHomeSlides(db.homeSlides) });
     if (path.startsWith('/api/customer/')) {
       const json = req.headers['content-type']?.startsWith('application/json');
       if (req.method === 'POST' && !json) return send(415, { error: 'Formato inválido.' });
@@ -152,7 +177,7 @@ const run = async (req, res) => {
     }
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
-      return send(200, { stats: stats(), products: db.products, orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.ok })) });
+      return send(200, { stats: stats(), products: db.products, homeSlides: cleanHomeSlides(db.homeSlides), orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.ok })) });
     }
     if (req.method === 'POST' && path === '/api/video') {
       const p = logged && db.products.find(x => x.id === url.searchParams.get('id'));
@@ -198,6 +223,13 @@ const run = async (req, res) => {
       return send(200, {}, 'application/json', { 'set-cookie': `sid=${id}; ${VERCEL ? 'Secure; ' : ''}HttpOnly; SameSite=Strict; Path=/; Max-Age=3600` });
     }
     if (!logged) return send(401, { error: 'Entre' });
+    if (path === '/api/home-slides') {
+      if (!Array.isArray(b.slides) || b.slides.length > 8) return send(400, { error: 'Envie até 8 destaques.' });
+      if (b.slides.some(item => String(item?.title || '').trim().length > 90 || String(item?.text || '').length > 280 || String(item?.image || '').length > 1200 || String(item?.button || '').length > 40)) return send(400, { error: 'Revise os limites de texto e foto dos destaques.' });
+      db.homeSlides = cleanHomeSlides(b.slides);
+      save();
+      return send(200, { homeSlides: db.homeSlides });
+    }
     if (path === '/api/logout') { db.sessions = db.sessions.filter(x => x !== admin); save(); return send(200, {}); }
     if (path === '/api/team') {
       const email = String(b.email).trim().toLowerCase();
