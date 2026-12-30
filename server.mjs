@@ -111,7 +111,7 @@ const body = (req, max = 6e6) => req.parsed !== undefined ? Promise.resolve(req.
 });
 const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff';
 const img = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v);
-const pub = ({ delivery, video, ...p }) => ({ ...p, video: !!video, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
+const pub = ({ delivery, video, affiliateUrl, ...p }) => ({ ...p, video: !!video, hasAffiliate: !!affiliateUrl, sold: db.orders.filter(o => o.product === p.id && o.status === 'pago').length });
 const expirePendingOrders = () => {
   const now = Date.now();
   let changed = false;
@@ -176,6 +176,12 @@ const run = async (req, res) => {
     const admin = db.sessions.find(x => x.h === sid);
     const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
     const customer = customerForRequest(req, db);
+    if (req.method === 'GET' && path === '/api/affiliate') {
+      if (!customer) return send(401, { error: 'Entre ou crie uma conta para acessar esta oferta.' });
+      const p = db.products.find(item => item.id === url.searchParams.get('id'));
+      if (!p?.affiliateUrl) return send(404, { error: 'Oferta não encontrada.' });
+      return send(302, '', 'text/plain', { location: p.affiliateUrl, 'cache-control': 'no-store' });
+    }
     if (req.method === 'GET' && path === '/api/me')
       return send(200, { user: customer ? { id: customer.id, email: customer.email, createdAt: customer.createdAt } : null });
     if (req.method === 'GET' && path === '/api/my-orders') {
