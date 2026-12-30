@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { customerAuth, customerForRequest, callbackPath, identity } from './customer-auth.mjs';
 
-const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000, CUSTOMER_SESSION_TTL = 30 * 864e5;
+const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000;
 const rnd = n => crypto.randomBytes(n).toString('hex');
 const freshHomeSlides = () => [
   { id: 'kz-home-1', title: 'SEU PRÓXIMO MOD COMEÇA AQUI', text: 'Explore os destaques da KZ CHEATS e encontre o conteúdo certo para o seu jogo.', image: '', button: 'Conhecer produtos', href: '#produtos' },
@@ -31,6 +32,7 @@ const cleanHomeSlides = value => (Array.isArray(value) ? value : []).slice(0, 8)
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const KV = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, KT = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const VERCEL = !!process.env.VERCEL;
+const catalogOnly = VERCEL && (!KV || !KT);
 const redis = async (...c) => { const j = await (await fetch(KV, { method: 'POST', headers: { authorization: 'Bearer ' + KT }, body: JSON.stringify(c) })).json(); if (j.error) throw Error(j.error); return j.result; };
 const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
 let db, dirty = false;
@@ -43,11 +45,14 @@ const fresh = () => ({
 });
 const init = d => {
   d ??= fresh();
-  d.customers ??= []; d.customerSessions ??= []; d.sessions ??= []; d.homeSlides = cleanHomeSlides(d.homeSlides ?? freshHomeSlides());
+  d.customers ??= []; d.customerSessions ??= []; d.sessions ??= [];
   if (d.products.length === 1 && d.products[0].title === 'Produto de exemplo') d.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
+  d.homeSlides = cleanHomeSlides(d.homeSlides ?? freshHomeSlides());
   for (const a of d.admins) a.totp ||= secret();
-  if (process.env.ADMIN_PASSWORD) d.admins[0].pass = process.env.ADMIN_PASSWORD;
+  // In production the owner password belongs only in Vercel's secret store.
+  if (VERCEL) delete d.admins[0].pass;
+  else if (process.env.ADMIN_PASSWORD) d.admins[0].pass = process.env.ADMIN_PASSWORD;
   return d;
 };
 const save = () => { dirty = true; };
@@ -76,41 +81,6 @@ const totp = (secret, step) => {
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
 };
 const secret = () => [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('');
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const hashPassword = (password, salt = rnd(16)) => ({
-  salt,
-  hash: crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }).toString('hex')
-});
-const passwordMatches = (password, account) => {
-  try {
-    const candidate = crypto.scryptSync(password, account.passwordSalt, 64, { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-    const saved = Buffer.from(account.passwordHash, 'hex');
-    return saved.length === candidate.length && crypto.timingSafeEqual(saved, candidate);
-  } catch { return false; }
-};
-const customerToken = req => /(?:^|; )kz_customer=([a-f0-9]{64})(?:;|$)/i.exec(req.headers.cookie || '')?.[1] || '';
-const customerForRequest = req => {
-  const token = customerToken(req);
-  if (!token) return null;
-  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  const session = db.customerSessions.find(item => item.tokenHash === tokenHash && item.expiresAt > Date.now());
-  if (!session) return null;
-  const account = db.customers.find(item => item.id === session.customerId);
-  return account ? { id: account.id, email: account.email, createdAt: account.createdAt, tokenHash } : null;
-};
-const startCustomerSession = (res, account) => {
-  const token = rnd(32), now = Date.now();
-  db.customerSessions = db.customerSessions.filter(item => item.expiresAt > now);
-  db.customerSessions.push({
-    tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
-    customerId: account.id, createdAt: now, expiresAt: now + CUSTOMER_SESSION_TTL
-  });
-  const secure = VERCEL || process.env.NODE_ENV === 'production' ? '; Secure' : '';
-  save();
-  return { 'set-cookie': 'kz_customer=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
-};
-const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt, google: !!account.google });
-
 const okTotp = (a, code) => { const s = Math.floor(Date.now() / 3e4); return [s - 1, s, s + 1].some(x => totp(a.totp, x) === code); };
 const googleEmail = async credential => {
   const t = await (await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential))).json();
@@ -150,8 +120,9 @@ function stats() {
 
 const run = async (req, res) => {
   const url = new URL(req.url, 'http://x'), path = url.pathname, ip = VERCEL ? String(req.headers['x-forwarded-for'] || '').split(',')[0] : req.socket.remoteAddress;
+  const mutates = req.method === 'POST' || path === callbackPath;
   const send = async (code, data, type = 'application/json', head = {}) => {
-    if (req.method === 'POST' || !KV) await flush();
+    if (mutates || !KV) await flush();
     res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'cache-control': 'no-store', ...head });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
@@ -160,6 +131,18 @@ const run = async (req, res) => {
     if (req.method === 'GET' && ['/', '/admin', '/loja', '/meus-pedidos'].includes(path))
       return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/loja': 'index', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
+    // Until the store has persistent storage, serve only the built-in catalogue.
+    if (catalogOnly) {
+      if (req.method === 'GET') {
+        if (path === '/api/config') return send(200, { google: null, customerAuth: false, catalogOnly: true, homeSlides: freshHomeSlides() });
+        if (path === '/api/me') return send(200, { user: null });
+        if (path === '/api/products') {
+          db ??= init();
+          return send(200, db.products.map(pub));
+        }
+      }
+      return send(503, { error: 'Loja em demonstração. Acesso e pedidos ainda não estão disponíveis.', catalogOnly: true });
+    }
     dirty = false;
     await load();
     expirePendingOrders();
@@ -172,7 +155,7 @@ const run = async (req, res) => {
     const sid = sha(/(?:^|; )sid=(\w+)/.exec(req.headers.cookie || '')?.[1]);
     const admin = db.sessions.find(x => x.h === sid);
     const logged = admin && admin.until > Date.now() && db.admins.some(a => a.user === admin.user);
-    const customer = customerForRequest(req);
+    const customer = customerForRequest(req, db);
     if (req.method === 'GET' && path === '/api/me')
       return send(200, { user: customer ? { id: customer.id, email: customer.email, createdAt: customer.createdAt } : null });
     if (req.method === 'GET' && path === '/api/my-orders') {
@@ -184,7 +167,14 @@ const run = async (req, res) => {
       }));
       return send(200, { orders });
     }
-    if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null, homeSlides: cleanHomeSlides(db.homeSlides) });
+    if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null, customerAuth: !!identity, homeSlides: cleanHomeSlides(db.homeSlides) });
+    if (path.startsWith('/api/customer/')) {
+      const json = req.headers['content-type']?.startsWith('application/json');
+      if (req.method === 'POST' && !json) return send(415, { error: 'Formato inválido.' });
+      const result = await customerAuth({ req, url, db, ip, body: req.method === 'POST' ? await body(req) : null });
+      if (mutates) save();
+      return send(result.status, result.data, 'application/json', { 'set-cookie': result.cookies, ...(result.location && { location: result.location }) });
+    }
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
       return send(200, { stats: stats(), products: db.products, homeSlides: cleanHomeSlides(db.homeSlides), orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.ok })) });
@@ -200,66 +190,6 @@ const run = async (req, res) => {
     }
     if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return send(404, { error: 'Nada aqui' });
     const b = await body(req);
-    if (path === '/api/customer/register' || path === '/api/customer/login') {
-      if (limit(ip + 'customer-auth', 12, 10 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde alguns minutos.' });
-      const email = String(b.email || '').trim().toLowerCase();
-      const password = String(b.password || '');
-      if (!emailPattern.test(email) || email.length > 254) return send(400, { error: 'Informe um e-mail válido.' });
-      if (path === '/api/customer/register') {
-        if (password.length < 8 || password.length > 128) return send(400, { error: 'A senha precisa ter entre 8 e 128 caracteres.' });
-        if (db.customers.some(item => item.email === email)) return send(409, { error: 'Este e-mail já tem uma conta. Entre com sua senha.' });
-        const credentials = hashPassword(password);
-        const account = { id: crypto.randomUUID(), email, passwordSalt: credentials.salt, passwordHash: credentials.hash, createdAt: Date.now() };
-        db.customers.push(account);
-        return send(201, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
-      }
-      const account = db.customers.find(item => item.email === email);
-      if (!account || !passwordMatches(password, account)) return send(401, { error: 'E-mail ou senha incorretos.' });
-      return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
-    }
-    if (path === '/api/customer/delete') {
-      if (!customer) return send(401, { error: 'Entre novamente para excluir sua conta.' });
-      if (limit(ip + 'customer-delete', 5, 60 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde antes de tentar novamente.' });
-      const account = db.customers.find(item => item.id === customer.id);
-      const email = String(b.email || '').trim().toLowerCase();
-      if (!account || email !== account.email) return send(400, { error: 'Confirme o e-mail da conta.' });
-      if (account.google) {
-        const verified = await googleEmail(b.credential);
-        if (verified !== account.email) return send(401, { error: 'Confirme sua identidade com a conta Google vinculada.' });
-      } else if (!passwordMatches(String(b.password || ''), account)) {
-        return send(401, { error: 'Senha atual incorreta.' });
-      }
-      // Remove credenciais e sessões. Mantém registros financeiros anonimizados sem vínculo com a conta.
-      db.orders = db.orders.map(order => {
-        if (order.customerId !== account.id) return order;
-        const { customerId, ...anonymized } = order;
-        return anonymized;
-      });
-      db.customerSessions = db.customerSessions.filter(item => item.customerId !== account.id);
-      db.customers = db.customers.filter(item => item.id !== account.id);
-      save();
-      return send(200, { ok: true }, 'application/json', { 'set-cookie': 'kz_customer=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
-    }
-    if (path === '/api/customer/google') {
-      const email = await googleEmail(b.credential);
-      if (!email) return send(401, { error: 'Não foi possível validar sua conta Google.' });
-      let a = db.customers.find(c => c.email === email);
-      if (!a) db.customers.push(a = { id: crypto.randomUUID(), email, google: true, createdAt: Date.now() });
-      else if (!a.google) {
-        // o cadastro por senha não confirma o e-mail: quem provou ser o dono assume a conta
-        delete a.passwordHash; delete a.passwordSalt; a.google = true;
-        db.customerSessions = db.customerSessions.filter(x => x.customerId !== a.id);
-      }
-      return send(200, { user: publicCustomer(a) }, 'application/json', startCustomerSession(res, a));
-    }
-    if (path === '/api/customer/logout') {
-      const tokenHash = customer?.tokenHash;
-      if (tokenHash) {
-        db.customerSessions = db.customerSessions.filter(item => item.tokenHash !== tokenHash);
-        save();
-      }
-      return send(200, {}, 'application/json', { 'set-cookie': 'kz_customer=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
-    }
     if (path === '/api/event') {
       if (!['view', 'click'].includes(b.type) || !db.products.some(p => p.id === b.id)) return send(400, {});
       const hash = crypto.createHmac('sha256', db.secret).update(ip).digest('hex').slice(0, 16);
@@ -280,7 +210,10 @@ const run = async (req, res) => {
     if (path === '/api/login' || path === '/api/google') {
       if (limit(ip + 'login', 10, 3e5)) return send(429, { error: 'Muitas tentativas. Aguarde 5 minutos.' });
       let a;
-      if (path === '/api/login') a = db.admins.find(a => a.user === b.user && a.pass && a.pass === b.pass);
+      if (path === '/api/login') a = db.admins.find(a => {
+        const password = VERCEL && a.user === 'dono' ? process.env.ADMIN_PASSWORD : a.pass;
+        return a.user === b.user && password && password === b.pass;
+      });
       else { const email = await googleEmail(b.credential); a = email && db.admins.find(a => a.user === email); }
       if (!a) return send(401, { error: 'Conta ou senha sem acesso ao painel' });
       if (!b.code) return send(200, a.ok ? { need: 'code' } : { need: 'setup', secret: a.totp, uri: `otpauth://totp/KZ:${a.user}?secret=${a.totp}&issuer=KZ` });
@@ -357,9 +290,9 @@ export default function handler(req, res) {
   const url = new URL(req.url, 'http://x');
   if (req.method === 'GET' && url.pathname === '/api/video') return video(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(404); res.end(); });
   return queue = queue.then(async () => {
-    const id = rnd(8), lock = KV && req.method === 'POST';
+    const id = rnd(8), lock = !catalogOnly && KV && (req.method === 'POST' || url.pathname === callbackPath);
     try {
-      if (lock) { let ok; for (let i = 0; i < 50 && !(ok = await redis('SET', 'kz:lock', id, 'NX', 'PX', 10000)); i++) await new Promise(r => setTimeout(r, 100)); if (!ok) throw Error('ocupado'); }
+      if (lock) { let ok; for (let i = 0; i < 100 && !(ok = await redis('SET', 'kz:lock', id, 'NX', 'PX', 30000)); i++) await new Promise(r => setTimeout(r, 100)); if (!ok) throw Error('ocupado'); }
       await run(req, res);
     } catch { if (!res.writableEnded) { res.writeHead(503); res.end(); } }
     finally { if (lock && await redis('GET', 'kz:lock').catch(() => 0) === id) await redis('DEL', 'kz:lock').catch(() => {}); }
