@@ -98,3 +98,19 @@ test('rotas antigas sem código não existem mais; painel continua com 2FA', asy
   assert.equal((await go('/api/login', { body: { user: 'dono', pass: process.env.ADMIN_PASSWORD } })).json().need, 'setup');
   await go('/api/admin', { status: 401 });
 });
+
+test('exclusão de conta exige OTP e mantém pedidos sem vínculo', async () => {
+  const go = browser('10.0.0.5'), credentials = { email: 'excluir@example.com', password: randomBytes(20).toString('hex') };
+  await go('/api/customer/register', { body: credentials, status: 202 });
+  await go('/api/customer/verify', { body: { code: '123456' }, status: 201 });
+  const [product] = (await go('/api/products')).json();
+  await go('/api/buy', { body: { id: product.id } });
+  await go('/api/customer/delete/start', { body: {}, status: 202 });
+  await go('/api/customer/verify', { body: { code: '123456' }, status: 200 });
+  assert.equal((await go('/api/me')).json().user, null);
+  const saved = JSON.parse(values.get('kz:db'));
+  assert.equal(saved.customers.some(c => c.email === credentials.email), false);
+  assert.equal(saved.orders.length, 1);
+  assert.equal(saved.orders[0].customerId, undefined);
+  assert.equal(saved.customerSessions.some(session => session.customerId), false);
+});
