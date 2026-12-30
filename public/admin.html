@@ -34,7 +34,7 @@ dialog{background:#12070a;color:#fff;border:1px solid #e61c2b;border-radius:10px
 </style>
 <div id="auth"><div class="brand"><h1>KZ<br>CHEATS</h1><p>Painel da equipe. Acesso com verificação em duas etapas.</p></div>
 <div class="side"><form class="card" id="login"><h1>Entrar</h1>
-<div id="step1"><label>Usuário<input id="user" autocomplete="username" value="dono"></label><label>Senha (aparece no terminal)<input id="pass" type="password" autocomplete="current-password"></label></div>
+<div id="step1"><label>Usuário<input id="user" autocomplete="username" value="dono"></label><label>Senha<input id="pass" type="password" autocomplete="current-password"></label></div>
 <div id="step2" hidden><div id="setup" hidden><p>Abra o Google Authenticator, toque em + e leia o QR Code.</p><div id="qr"></div><p id="manual" style="overflow-wrap:anywhere;color:#b8a3a6"></p></div><label>Código de 6 números<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label></div>
 <p class="err" id="err" role="alert"></p><button class="wide">Continuar</button><div id="gbtn" style="margin-top:16px"></div></form></div></div>
 <div id="app" hidden><aside><h2>KZ CHEATS</h2><button data-v="home" class="on">Visão geral</button><button data-v="orders">Pedidos</button><button data-v="ads">Anúncios</button><button data-v="homecontent">Página inicial</button><button data-v="team">Equipe</button><button data-v="pay">Pix</button><button id="out">Sair</button></aside>
@@ -156,6 +156,11 @@ $('tf').onsubmit=async e=>{e.preventDefault();if(await post('/api/team',{email:$
 $('pixf').onsubmit=async e=>{e.preventDefault();const otp=prompt('Código 2FA para trocar a chave Pix');if(otp&&await post('/api/pix',{pix:$('pix').value,otp}))alert('Chave salva')};
 $('out').onclick=async()=>{await post('/api/logout',{});location.reload()};
 for(const b of document.querySelectorAll('aside [data-v]'))b.onclick=()=>{for(const x of document.querySelectorAll('aside [data-v]')){x.className=x===b?'on':'';$(x.dataset.v).hidden=x!==b}};
-fetch('/api/config').then(r=>r.json()).then(({google:id})=>{if(!id)return;document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){window.google.accounts.id.initialize({client_id:id,callback:r=>{cred=r.credential;enter()}});window.google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:380})}}))});
-load();
+fetch('/api/config').then(r=>r.json()).then(({google:id,catalogOnly})=>{
+  if(catalogOnly){
+    $('login').replaceChildren(el('h1',{textContent:'Painel em configuração'}),el('p',{textContent:'O acesso estará disponível assim que o banco de dados for conectado.'}),el('a',{href:'/',textContent:'Voltar à loja',style:'color:#fff'}));
+    return;
+  }
+  load();
+  if(!id)return;document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){window.google.accounts.id.initialize({client_id:id,callback:r=>{cred=r.credential;enter()}});window.google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:380})}}))});
 </script></html>

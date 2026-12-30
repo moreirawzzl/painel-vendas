@@ -324,6 +324,19 @@ html[data-theme="light"] .mods-intro-cta p{color:#606873}
  .home-landing #hero{height:clamp(300px,43vh,430px);min-height:300px}
  .home-landing #hero .w{padding:18px}
 }
+
+/* Verificação de e-mail dos clientes */
+.account-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border:1px solid #d5d5da;border-radius:4px;background:#fff;color:#1f1f1f;font-size:13px;font-weight:600}
+.account-google svg{width:18px;height:18px;flex:0 0 18px}
+.account-or{display:flex;align-items:center;gap:10px;margin:16px 0;color:#8c8c95;font-size:11px}
+.account-or:before,.account-or:after{content:'';flex:1;height:1px;background:#29292e}
+.account-field .account-code{font-size:24px;letter-spacing:10px;text-align:center}
+.account-code-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px}
+.account-code-actions button{padding:8px 0;border:0;background:none;color:#eee;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.account-code-actions button:disabled{color:#8c8c95;text-decoration:none}
+html.catalog #mine,html.catalog .perks,html.catalog #pv-orders,html.catalog #pv-buy,html.catalog [data-f="top"],html.catalog nav a:not(:first-child),html.catalog #como,html.catalog #duvidas{display:none!important}
+html.catalog .top{font-weight:600}
+
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
@@ -377,8 +390,13 @@ html[data-theme="light"] .mods-intro-cta p{color:#606873}
    <main class="account-main">
     <section id="account-auth" class="account-auth"><span class="account-kicker">ACESSO DO CLIENTE</span><h2 id="account-title">Entre na sua conta</h2><p id="account-subtitle" class="account-subtitle">Entre para consultar seus pedidos ou continuar a compra.</p>
      <div class="account-tabs"><button type="button" data-auth-mode="login" class="on">Entrar</button><button type="button" data-auth-mode="register">Criar conta</button></div>
+     <button id="account-google" type="button" class="account-google"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.33-1.58-5.04-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.96 10.71a5.4 5.4 0 0 1 0-3.42V4.96H.96a9 9 0 0 0 0 8.08l3-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59A9 9 0 0 0 .96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z"/></svg>Continuar com o Google</button><div class="account-or">ou use seu e-mail</div>
      <form id="account-form"><label class="account-field">E-mail<input id="account-email" type="email" autocomplete="email" maxlength="254" placeholder="voce@email.com" required></label><label class="account-field">Senha<input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="Mínimo de 8 caracteres" required></label><p id="account-error" class="account-error" role="alert"></p><button id="account-submit" type="submit" class="account-submit">Entrar</button></form>
-     <div id="gbtn" style="margin-top:14px"></div><p class="account-help">Ao criar uma conta, seus pedidos ficam associados ao seu e-mail. Não compartilhe sua senha.</p>
+     <p class="account-help">Em todo acesso enviamos um código de 6 números para o seu e-mail. Nunca compartilhe sua senha nem o código.</p>
+    </section>
+    <section id="account-verify" class="account-auth" hidden><span class="account-kicker">VERIFICAÇÃO EM DUAS ETAPAS</span><h2 id="account-code-heading">Digite o código</h2><p id="account-code-description" class="account-subtitle">Enviamos um código de 6 números para <b id="account-destination"></b>. Se não encontrar, confira o spam.</p>
+     <form id="account-code-form"><label class="account-field">Código<input id="account-code" class="account-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" title="Seis números" required></label><p id="account-code-error" class="account-error" role="alert"></p><button id="account-code-submit" type="submit" class="account-submit">Confirmar</button></form>
+     <div class="account-code-actions"><button id="account-resend" type="button">Reenviar código</button><button id="account-restart" type="button">Usar outra conta</button></div>
     </section>
     <section id="account-profile" class="account-profile" hidden><div class="account-profile-head"><div><span class="account-kicker">VOCÊ ESTÁ CONECTADO</span><h2>Minha conta</h2><div id="account-user-email" class="account-email"></div></div><button id="account-logout" type="button" class="account-logout">Sair</button></div><div class="account-orders-head"><h3>Meus pedidos</h3><span id="orders-count" class="account-orders-count"></span></div><div id="orders-list" class="orders-list"><div class="orders-empty">Carregando seus pedidos…</div></div><section class="account-data" style="margin-top:22px;padding:15px;border:1px solid #e4e6ed;border-radius:7px;background:#fafbfc">
 <h3 style="font:700 19px 'Barlow Condensed',sans-serif;margin-bottom:8px">Seus dados</h3>
@@ -524,9 +542,16 @@ function startSnowfall(){
 startSnowfall();
 
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
+
+const config=fetch('/api/config').then(r=>r.json()).then(cfg=>{
+  catalogOnly=!!cfg.catalogOnly;
+  if(catalogOnly){document.documentElement.classList.add('catalog');document.querySelector('.top').textContent='Catálogo de demonstração · Compras e cadastros indisponíveis';$('hbuy').textContent='Ver detalhes';$('pv-buy').nextElementSibling.textContent='Produto de demonstração. As compras ainda não estão disponíveis.'}
+  renderHomeCarousel(cfg.homeSlides);return cfg;
+}).catch(()=>{renderHomeCarousel([]);return {catalogOnly:false}});
+
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const load=k=>{try{return JSON.parse(localStorage[k])||[]}catch{return[]}},keep=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
-let all=[],favs=load('kz_fav'),tab='all',poll,slide=0,frame=0,activeOrder=null,countdown=null,currentCustomer=null,pendingProduct=null,authMode='login';
+let all=[],favs=load('kz_fav'),tab='all',poll,slide=0,frame=0,activeOrder=null,countdown=null,currentCustomer=null,pendingProduct=null,authMode='login',catalogOnly=false,deletingAccountFlow=false;
 function fake(name,k){const c=el('canvas',{width:640,height:360}),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,640,360);gr.addColorStop(0,'#000');gr.addColorStop(1,'#8b0000');g.fillStyle=gr;g.fillRect(0,0,640,360);
   g.strokeStyle='#e61c2b';for(let i=0;i<7;i++){g.lineWidth=8-i;g.beginPath();g.arc(460,180,30+i*30+k*6,k*.8+i,k*.8+i+4);g.stroke()}g.fillStyle='#fff';g.font='800 40px sans-serif';g.fillText(name,28,325);return c.toDataURL('image/jpeg',.8)}
 function show(box,text){$('msg').replaceChildren(el('h2',{textContent:box}),...text.map(t=>el('p',{textContent:t})));if(!$('box').open)$('box').showModal()}
@@ -556,6 +581,7 @@ async function status(o,line){
   return s.status;
 }
 async function buy(p){
+  if(catalogOnly)return openProduct(p);
   if(!currentCustomer){pendingProduct=p;openAccount('Entre ou crie uma conta para concluir sua compra.');return}
   const button=document.activeElement;
   if(button instanceof HTMLButtonElement){button.disabled=true;button.dataset.oldText=button.textContent;button.textContent='Preparando…'}
@@ -612,9 +638,16 @@ $('ck-my-orders').onclick=()=>{$('checkout').close();$('mine').click()};
 $('checkout').addEventListener('click',e=>{if(e.target===$('checkout'))$('checkout').close()});
 function updateCustomerButton(){$('mine').textContent=currentCustomer?'Minha conta':'Entrar / Meus pedidos'}
 function setAuthMode(mode){authMode=mode;document.querySelectorAll('[data-auth-mode]').forEach(b=>b.classList.toggle('on',b.dataset.authMode===mode));$('account-title').textContent=mode==='register'?'Crie sua conta':'Entre na sua conta';$('account-subtitle').textContent=mode==='register'?'Cadastre seu e-mail para guardar e acompanhar suas compras.':'Entre para consultar seus pedidos ou continuar a compra.';$('account-submit').textContent=mode==='register'?'Criar conta':'Entrar';$('account-password').autocomplete=mode==='register'?'new-password':'current-password';$('account-error').textContent=''}
-async function refreshCustomer(){try{const r=await fetch('/api/me'),d=await r.json();currentCustomer=r.ok?d.user:null;if(currentCustomer)paintCustomerData(d.data)}catch{currentCustomer=null}updateCustomerButton()}
-function paintCustomerData(data){if(!data)return;const box=$('customer-data');box.replaceChildren();for(const [label,value] of [['E-mail',data.email],['Conta criada',new Date(data.createdAt).toLocaleString('pt-BR')],['Pedidos vinculados',String(data.ordersCount)]]){const row=el('div');row.append(el('strong',{textContent:label+': '}),document.createTextNode(value));box.append(row)}}
-function openAccount(message=''){if(currentCustomer){$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;renderCustomerOrders()}else{$('account-auth').hidden=false;$('account-profile').hidden=true;setAuthMode('login');$('account-error').textContent=message}if(!$('account').open)$('account').showModal()}
+async function refreshCustomer(){try{const r=await fetch('/api/me'),d=await r.json();currentCustomer=r.ok?d.user:null;if(currentCustomer)paintCustomerData(currentCustomer)}catch{currentCustomer=null}updateCustomerButton()}
+function paintCustomerData(data){if(!data)return;const box=$('customer-data');if(!box)return;box.replaceChildren();for(const [label,value] of [['E-mail',data.email],['Conta criada',data.createdAt?new Date(data.createdAt).toLocaleString('pt-BR'):'—']]){const row=el('div');row.append(el('strong',{textContent:label+': '}),document.createTextNode(value));box.append(row)}}
+const remember=(k,v)=>{try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch{}},recall=k=>{try{return sessionStorage.getItem(k)}catch{return null}};
+let resendTimer;
+function paintResend(at){clearInterval(resendTimer);const b=$('account-resend'),tick=()=>{const s=Math.ceil((at-Date.now())/1000);b.disabled=s>0;b.textContent=s>0?'Reenviar em '+s+' s':'Reenviar código';if(s<=0)clearInterval(resendTimer)};resendTimer=setInterval(tick,1000);tick()}
+function showCodeStep(d){deletingAccountFlow=d.method==='delete';remember('kz_code','1');$('account-destination').textContent=d.destination;$('account-code-heading').textContent=deletingAccountFlow?'Confirme a exclusão da conta':'Digite o código';$('account-code-description').replaceChildren(document.createTextNode(deletingAccountFlow?'Para excluir a conta, confirme o código enviado para ':'Enviamos um código de 6 números para '),el('b',{textContent:d.destination}),document.createTextNode(deletingAccountFlow?'. Depois da confirmação, a conta e o vínculo com os pedidos serão removidos.':'. Se não encontrar, confira o spam.'));$('account-code').value='';$('account-code-error').textContent='';$('account-auth').hidden=true;$('account-profile').hidden=true;$('account-verify').hidden=false;$('account-password').value='';paintResend(d.resendAt);if(!$('account').open)$('account').showModal();$('account-code').focus()}
+function leaveCodeStep(message=''){remember('kz_code');deletingAccountFlow=false;clearInterval(resendTimer);openAccount(message)}
+async function resumeCode(){try{const r=await fetch('/api/customer/pending');if(r.ok){showCodeStep(await r.json());return true}}catch{}remember('kz_code');return false}
+async function finishLogin(user){remember('kz_code');deletingAccountFlow=false;clearInterval(resendTimer);currentCustomer=user;updateCustomerButton();paintCustomerData(currentCustomer);const next=pendingProduct||all.find(p=>p.id===recall('kz_buy'));pendingProduct=null;remember('kz_buy');if(next){$('account').close();await buy(next)}else openAccount()}
+function openAccount(message=''){if(currentCustomer){$('account-verify').hidden=true;$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;paintCustomerData(currentCustomer);renderCustomerOrders()}else{$('account-verify').hidden=true;$('account-auth').hidden=false;$('account-profile').hidden=true;setAuthMode('login');$('account-error').textContent=message}if(!$('account').open)$('account').showModal()}
 async function renderCustomerOrders(){
  const container=$('orders-list');container.replaceChildren(el('div',{className:'orders-empty',textContent:'Carregando seus pedidos…'}));
  try{
@@ -641,10 +674,15 @@ async function renderCustomerOrders(){
  }catch(error){container.replaceChildren(el('div',{className:'orders-empty',textContent:error.message||'Falha ao carregar seus pedidos.'}))}
 }
 document.querySelectorAll('[data-auth-mode]').forEach(b=>b.addEventListener('click',()=>setAuthMode(b.dataset.authMode)));
-$('account-form').onsubmit=async e=>{e.preventDefault();$('account-error').textContent='';$('account-submit').disabled=true;$('account-submit').textContent='Aguarde…';try{const r=await post('/api/customer/'+(authMode==='register'?'register':'login'),{email:$('account-email').value,password:$('account-password').value}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error||'Não foi possível entrar.';return}currentCustomer=d.user;updateCustomerButton();refreshCustomer();const next=pendingProduct;pendingProduct=null;$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;if(next){$('account').close();await buy(next)}else openAccount()}catch{$('account-error').textContent='Falha de conexão. Tente novamente.'}finally{$('account-submit').disabled=false;$('account-submit').textContent=authMode==='register'?'Criar conta':'Entrar'}};
-$('delete-account').onclick=async()=>{if(!currentCustomer)return;const confirmEmail=prompt('Para confirmar, digite seu e-mail: '+currentCustomer.email);if(confirmEmail===null||confirmEmail.trim().toLowerCase()!==currentCustomer.email.toLowerCase())return alert('Confirmação não corresponde ao e-mail da conta.');if(!confirm('Excluir sua conta permanentemente? Essa ação não pode ser desfeita.'))return;if(currentCustomer.google){if(!window.google?.accounts?.id)return alert('Não foi possível abrir a confirmação do Google. Atualize a página e tente novamente.');window.deletingAccount=true;window.google.accounts.id.prompt();return}const password=prompt('Digite sua senha atual para confirmar a exclusão:')||'';if(!password)return;try{const r=await post('/api/customer/delete',{email:confirmEmail.trim().toLowerCase(),password}),d=await r.json();if(!r.ok)return alert(d.error||'Não foi possível excluir a conta.');currentCustomer=null;updateCustomerButton();$('account').close();alert('Sua conta foi excluída.');location.reload()}catch{alert('Falha de conexão. Tente novamente.')}};
+$('account-form').onsubmit=async e=>{e.preventDefault();const b=$('account-submit');$('account-error').textContent='';b.disabled=true;b.textContent='Enviando código…';try{const r=await post('/api/customer/'+authMode,{email:$('account-email').value,password:$('account-password').value}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error||'Não foi possível entrar.';return}showCodeStep(d)}catch{$('account-error').textContent='Falha de conexão. Tente novamente.'}finally{b.disabled=false;b.textContent=authMode==='register'?'Criar conta':'Entrar'}};
+$('account-google').onclick=async()=>{const b=$('account-google');$('account-error').textContent='';b.disabled=true;try{const r=await post('/api/customer/google/start',{}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error||'Não foi possível abrir o Google.';return}remember('kz_buy',pendingProduct?.id);location.href=d.url}catch{$('account-error').textContent='Falha de conexão. Tente novamente.'}finally{b.disabled=false}};
+$('account-code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)};
+$('account-code-form').onsubmit=async e=>{e.preventDefault();const b=$('account-code-submit');$('account-code-error').textContent='';b.disabled=true;b.textContent='Conferindo…';try{const r=await post('/api/customer/verify',{code:$('account-code').value}),d=await r.json();if(r.ok){if(d.deleted){remember('kz_code');deletingAccountFlow=false;currentCustomer=null;pendingProduct=null;updateCustomerButton();$('account').close();alert('Sua conta foi excluída com sucesso.');location.reload();return}return await finishLogin(d.user)}if(d.restart)return leaveCodeStep(d.error);$('account-code-error').textContent=d.error||'Não foi possível confirmar.';$('account-code').select()}catch{$('account-code-error').textContent='Falha de conexão. Tente novamente.'}finally{b.disabled=false;b.textContent='Confirmar'}};
+$('account-resend').onclick=async()=>{$('account-resend').disabled=true;try{const r=await post('/api/customer/resend',{}),d=await r.json();if(r.ok)return showCodeStep(d);if(d.restart)return leaveCodeStep(d.error);$('account-code-error').textContent=d.error||'Não foi possível reenviar.';paintResend(d.resendAt||Date.now())}catch{$('account-code-error').textContent='Falha de conexão. Tente novamente.';paintResend(Date.now())}};
+$('account-restart').onclick=async()=>{try{await post('/api/customer/cancel',{})}catch{}leaveCodeStep()};
+$('delete-account').onclick=async()=>{if(!currentCustomer)return;const email=prompt('Para confirmar, digite seu e-mail: '+currentCustomer.email);if(email===null||email.trim().toLowerCase()!==currentCustomer.email.toLowerCase())return alert('Confirmação não corresponde ao e-mail da conta.');if(!confirm('Excluir sua conta permanentemente? Essa ação não pode ser desfeita. Um código será enviado ao seu e-mail.'))return;const button=$('delete-account');button.disabled=true;try{const r=await post('/api/customer/delete/start',{}),d=await r.json();if(!r.ok)return alert(d.error||'Não foi possível iniciar a exclusão.');showCodeStep(d)}catch{alert('Falha de conexão ao solicitar a exclusão.')}finally{button.disabled=false}};
 $('account-logout').onclick=async()=>{try{await post('/api/customer/logout',{})}catch{}currentCustomer=null;pendingProduct=null;updateCustomerButton();setAuthMode('login');$('account-profile').hidden=true;$('account-auth').hidden=false;$('account').close()};
-$('mine').onclick=()=>openAccount();$('account-close').onclick=()=>$('account').close();$('account').addEventListener('click',e=>{if(e.target===$('account'))$('account').close()});
+$('mine').onclick=async()=>{if(!currentCustomer&&recall('kz_code')&&await resumeCode())return;openAccount()};$('account-close').onclick=()=>$('account').close();$('account').addEventListener('click',e=>{if(e.target===$('account'))$('account').close()});
 
 function title(node,p){node.replaceChildren();p.title.split(' ').forEach((t,i)=>node.append(i?' ':'',el('span',{textContent:t,style:'color:'+((p.colors||{})[i]||(t===p.word?p.wordColor:''))})))}
 function openProduct(p){const v=$('pv-vid');v.hidden=!p.video;$('pv-img').hidden=p.video;$('pv-img').src=p.shots[0];if(p.video){v.poster=p.shots[0];v.src='/api/video?id='+encodeURIComponent(p.id)}
@@ -656,27 +694,36 @@ function render(){
   const term=$('q').value.toLowerCase();let ps=all.filter(p=>p.title.toLowerCase().includes(term));
   if(tab==='fav')ps=ps.filter(p=>favs.includes(p.id));if(tab==='top')ps=ps.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold);
   $('grid').replaceChildren(...ps.map(p=>{
-    const card=el('article'),media=el('div',{className:'media'}),bar=el('i'),heart=el('button',{textContent:favs.includes(p.id)?'♥':'♡',ariaLabel:'Favoritar'}),info=el('div',{className:'info'}),h=el('h3'),b=el('button',{textContent:'Comprar agora'});
+    const card=el('article'),media=el('div',{className:'media'}),bar=el('i'),heart=el('button',{textContent:favs.includes(p.id)?'♥':'♡',ariaLabel:'Favoritar'}),info=el('div',{className:'info'}),h=el('h3'),b=el('button',{textContent:catalogOnly?'Ver detalhes':'Comprar agora'});
     card.dataset.id=p.id;Object.assign(card.style,{color:p.text,background:p.bg,borderColor:p.border,borderBottomColor:p.bar});
     let t,i=0;const draw=()=>{media.style.backgroundImage='url('+p.shots[i]+')';bar.style.width=t?(i+1)/p.shots.length*100+'%':0};
     const play=()=>{if(!t){t=setInterval(()=>{i=(i+1)%p.shots.length;draw()},550);draw()}},stop=()=>{clearInterval(t);t=i=0;draw()};
     media.onpointerenter=e=>e.pointerType==='mouse'&&play();media.onpointerleave=e=>e.pointerType==='mouse'&&stop();card.tabIndex=0;card.onclick=e=>{if(!e.target.closest('button'))openProduct(p)};card.onkeydown=e=>{if(e.key==='Enter'&&e.target===card)openProduct(p)};draw();
     heart.onclick=e=>{e.stopPropagation();favs=favs.includes(p.id)?favs.filter(x=>x!==p.id):[...favs,p.id];keep('kz_fav',favs);render()};
-    title(h,p);b.onclick=()=>buy(p);media.append(heart,bar);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);seen.observe(card);return card}));
+    title(h,p);b.onclick=()=>buy(p);media.append(heart,bar);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);if(!catalogOnly)seen.observe(card);return card}));
   if(!ps.length)$('grid').append(el('p',{textContent:tab==='fav'?'Toque no coração de um produto para guardar aqui.':tab==='top'?'Ainda não há vendas confirmadas.':'Nenhum produto encontrado.'}));
 }
 function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return;$('hero').style.backgroundImage='url('+p.shots[frame%p.shots.length]+')';title($('htitle'),p);$('hprice').textContent=brl(p.price);$('hbuy').onclick=()=>buy(p);
   $('dots').replaceChildren(...list.map((x,i)=>{const d=el('button',{className:i===slide%list.length?'on':'',ariaLabel:x.title});d.onclick=()=>{slide=i;frame=0;hero()};return d}))}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelector('.tabs .on').className='';b.className='on';tab=b.dataset.f;render()});
 $('q').oninput=render;
-refreshCustomer().then(()=>{if(location.hash==='#entrar')openAccount()});
- fetch('/api/admin').then(r=>r.ok?r.json():null).then(data=>{if(data?.me==='dono')$('admin-access').hidden=false}).catch(()=>{});
-fetch('/api/config').then(r=>r.json()).then(({google:id,homeSlides})=>{
- renderHomeCarousel(homeSlides);
- if(id)document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){const G=window.google.accounts.id;G.initialize({client_id:id,callback:async c=>{if(window.deletingAccount){window.deletingAccount=false;const r=await post('/api/customer/delete',{email:currentCustomer.email,credential:c.credential}),d=await r.json();if(!r.ok)return alert(d.error||'Não foi possível excluir a conta.');currentCustomer=null;updateCustomerButton();$('account').close();alert('Sua conta foi excluída.');location.reload();return}const r=await post('/api/customer/google',{credential:c.credential}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error;return}currentCustomer=d.user;updateCustomerButton();$('account').close();const next=pendingProduct;pendingProduct=null;next?buy(next):openAccount()}});G.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:280})}}));
-}).catch(()=>renderHomeCarousel([]));
-fetch('/api/products').then(r=>r.json()).then(ps=>{all=ps.map(p=>({...p,shots:p.frames.length?p.frames:[0,1,2,3,4,5].map(k=>fake(p.title,k))}));render();hero();hideLoader();
-  setInterval(()=>{if(++frame%8===0)slide++;if(!$('box').open&&!$('checkout').open&&!$('prodv').open)hero()},700)}).catch(()=>{hideLoader();$('grid').textContent='Não foi possível carregar os produtos. Atualize a página.'});
+
+fetch('/api/admin').then(r=>r.ok?r.json():null).then(data=>{if(data?.me==='dono')$('admin-access').hidden=false}).catch(()=>{});
+config.then(cfg=>{if(!cfg.catalogOnly)return refreshCustomer()}).then(async()=>{
+ if(catalogOnly)return;
+ const hash=location.hash.slice(1),messages={entrar:'','erro-google':'Não foi possível entrar com o Google. Tente novamente.','aguarde-codigo':'Aguarde um minuto antes de pedir outro código.','acesso-indisponivel':'O acesso está indisponível no momento. Tente mais tarde.'};
+ if(hash==='codigo'||Object.hasOwn(messages,hash))history.replaceState(null,'',location.pathname);
+ if(currentCustomer){if(hash==='entrar')openAccount();return}
+ if((hash==='codigo'||(!hash&&recall('kz_code')))&&await resumeCode())return;
+ if(hash==='codigo')openAccount('A verificação expirou. Comece novamente.');
+ else if(Object.hasOwn(messages,hash))openAccount(messages[hash]);
+});
+Promise.all([config,fetch('/api/products').then(r=>r.json())]).then(([,ps])=>{
+ if(!catalogOnly&&ps.length&&ps.every(p=>p.demo))document.querySelector('.top').textContent='Produtos de demonstração · Não faça pagamentos reais';
+ all=ps.map(p=>({...p,shots:p.frames.length?p.frames:[0,1,2,3,4,5].map(k=>fake(p.title,k))}));
+ render();hero();hideLoader();
+ setInterval(()=>{if(++frame%8===0)slide++;if(!$('box').open&&!$('checkout').open&&!$('prodv').open)hero()},700);
+}).catch(()=>{hideLoader();$('grid').textContent='Não foi possível carregar os produtos. Atualize a página.'});
 const loader=$('page-loader');const hideLoader=()=>loader?.classList.add('done');
 window.addEventListener('load',()=>setTimeout(hideLoader,3500),{once:true});
 setTimeout(hideLoader,5000);

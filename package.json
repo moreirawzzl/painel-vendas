@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   },
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@descope/node-sdk": "3.4.0"
   }
 }
