@@ -308,21 +308,13 @@ html[data-theme="light"] .home-showcase-dot[aria-current="true"]{background:#a51
  .home-showcase-track{transition:none}
 }
 
-/* Efeito cortina: cada bloco seguinte sobe e cobre o anterior durante a rolagem */
+/* Layout normal das seções: mantém a primeira dobra ampla, sem sobreposição ao rolar */
 #home-showcase[hidden]{display:none}
-#home-showcase{position:sticky;top:72px;z-index:2;min-height:calc(100svh - 72px);display:flex;flex-direction:column;justify-content:center;padding-top:42px;padding-bottom:48px;background:#080b0a;box-shadow:0 -24px 70px #0008}
-main>section{position:sticky;min-height:calc(100svh - 72px);display:flex;flex-direction:column;justify-content:center;padding-top:clamp(34px,6vh,70px);padding-bottom:clamp(34px,6vh,70px);background:#080b0a;box-shadow:0 -24px 70px #0008}
-main>#produtos{top:72px;z-index:3;background:linear-gradient(145deg,#081b14,#090b0e 58%,#1d0b10)}
-main>#como{top:72px;z-index:4;background:linear-gradient(145deg,#111014,#09271d 75%)}
-main>#duvidas{top:72px;z-index:5;background:linear-gradient(145deg,#1d0b10,#080b0a 65%)}
+.home-landing{position:relative;top:auto;min-height:calc(100svh - 144px)}
 html[data-theme="light"] .home-landing{background:radial-gradient(ellipse at 12% 45%,#d9eee0,transparent 43%),radial-gradient(ellipse at 88% 50%,#f5dfe1,transparent 42%),#f5f7f5}
 html[data-theme="light"] .mods-intro-cta p{color:#606873}
-html[data-theme="light"] #home-showcase,html[data-theme="light"] main>section{background:#f7f8f7;box-shadow:0 -24px 70px #26352b22}
-html[data-theme="light"] main>#produtos{background:linear-gradient(145deg,#eaf5ed,#f7f8f7 58%,#f8e9eb)}
-html[data-theme="light"] main>#como{background:linear-gradient(145deg,#f7f8f7,#e7f2e9 75%)}
-html[data-theme="light"] main>#duvidas{background:linear-gradient(145deg,#f8e9eb,#f7f8f7 65%)}
 @media(max-width:760px){
- .home-landing{top:56px;min-height:calc(100svh - 112px);padding:24px 0 30px}
+ .home-landing{top:auto;min-height:0;padding:24px 0 30px}
  .home-landing-grid{grid-template-columns:1fr;gap:20px;padding:0 16px}
  .home-landing-copy{max-width:none}
  #mods-intro-title{max-width:560px;font-size:clamp(21px,5vw,29px)}
@@ -331,10 +323,7 @@ html[data-theme="light"] main>#duvidas{background:linear-gradient(145deg,#f8e9eb
  .mods-intro-cta p{max-width:250px;margin:6px 0 10px}
  .home-landing #hero{height:clamp(300px,43vh,430px);min-height:300px}
  .home-landing #hero .w{padding:18px}
- #home-showcase{top:56px;min-height:calc(100svh - 56px)}
- main>section{top:56px;min-height:calc(100svh - 56px);padding-top:34px;padding-bottom:34px}
 }
-@media(prefers-reduced-motion:reduce){.home-landing{scroll-behavior:auto}}
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
