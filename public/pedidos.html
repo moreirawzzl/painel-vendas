@@ -10,6 +10,11 @@ article{--c:#f4b740;background:#12070a;border:1px solid #32141a;border-left:6px 
 .top{display:flex;justify-content:space-between;gap:12px;align-items:start}h2{font-size:30px}.price{font-size:30px;white-space:nowrap}small{color:#b8a3a6}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:18px 0;font-size:13px;color:#776a6c}.steps span{border-top:4px solid #32141a;padding-top:8px}.steps .ok{border-color:var(--c);color:#fff}
 .key{border:1px dashed #5a2a33;border-radius:8px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}.act{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){
+ nav{position:sticky;top:0;z-index:5;background:#000}
+ header{padding:28px 16px 20px}main{padding:16px}article{padding:16px}h2,.price{font-size:25px}
+ .steps{font-size:11px}.act>*{flex:1 1 100%;min-height:44px;text-align:center}
+}
 </style>
 <nav><a href="/">‹ Loja</a><b>KZ <i>CHEATS</i></b><a href="#" id="out">Sair</a></nav>
 <header><div><h1>Meus pedidos</h1><p id="sum">Carregando…</p></div></header>
