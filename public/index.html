@@ -228,22 +228,106 @@ html[data-theme="light"] .theme-toggle-icon{transform:rotate(180deg)}
  html{scroll-behavior:auto}
 }
 
+
+/* Apresentação dos mods: seção complementar, sem substituir os blocos existentes da loja */
+.mods-intro{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:clamp(28px,5vw,68px);align-items:center;padding-top:70px;padding-bottom:46px}
+.mods-intro-copy{min-width:0;max-width:780px}
+.mods-eyebrow{display:inline-flex;align-items:center;gap:10px;margin-bottom:16px;color:#d7b66d;font-size:11px;font-weight:700;letter-spacing:2px}
+.mods-eyebrow:before{content:"";width:28px;height:1px;background:linear-gradient(90deg,#16754a,#e4c77c)}
+.mods-intro h2{max-width:760px;font-size:clamp(31px,4.4vw,55px);line-height:1.05;letter-spacing:-.5px}
+.mods-typed-line{display:flex;align-items:center;min-height:58px;margin-top:12px;font:800 clamp(25px,3.4vw,39px) 'Barlow Condensed',Impact,sans-serif}
+#mods-typed-link{display:inline-flex;align-items:center;gap:5px;min-height:48px;color:#ed3346;text-shadow:0 0 22px currentColor;transition:color .2s;text-decoration:none}
+#mods-typed-link:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.mods-typed-caret{width:2px;height:1.05em;background:currentColor;animation:mods-caret .8s steps(1,end) infinite}
+@keyframes mods-caret{50%{opacity:0}}
+.mods-intro-cta{position:relative;padding:24px;border:1px solid #d2ad5b66;border-radius:12px;background:linear-gradient(145deg,#0d3326dd,#111217 55%,#351018cc);box-shadow:0 16px 38px #0004,inset 0 1px #ffffff10}
+.mods-intro-cta:before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;background:linear-gradient(#176a43,#e0bd6b,#9e1827);border-radius:4px}
+.mods-intro-cta>span{display:block;color:#e4c779;font-size:11px;font-weight:800;letter-spacing:1.7px}
+.mods-intro-cta p{margin:10px 0 18px;color:#b9bac2;font-size:13px;line-height:1.6}
+.mods-cta-button{display:inline-flex;align-items:center;justify-content:center;gap:16px;border-radius:5px;background:linear-gradient(110deg,#a71425,#e61c2b 60%,#a71425);box-shadow:0 8px 22px #e61c2b33}
+.mods-cta-button span{font-size:20px;line-height:12px}
+.home-showcase{max-width:1200px;margin:0 auto 68px;padding:0 20px}
+.home-showcase-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:16px}
+.home-showcase-heading>div>span{color:#d5b56f;font-size:10px;font-weight:800;letter-spacing:2px}
+.home-showcase-heading h2{margin-top:7px;font-size:clamp(26px,3vw,36px)}
+.home-showcase-heading>p{margin:0 0 4px;color:#aaaab3;font-size:12px}
+.home-showcase-shell{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:10px}
+.home-showcase-viewport{min-width:0;overflow:hidden;border:1px solid #d2ad5b55;border-radius:13px;background:#0b0d10;box-shadow:0 18px 45px #0004}
+.home-showcase-track{display:flex;transition:transform .7s cubic-bezier(.22,.8,.25,1);will-change:transform}
+.home-showcase-slide{flex:0 0 100%;min-width:0;min-height:280px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:linear-gradient(115deg,#071c16,#111217 54%,#300e14)}
+.home-showcase-art{position:relative;min-height:280px;overflow:hidden;background:radial-gradient(circle at 35% 45%,#1d754b88,transparent 42%),radial-gradient(circle at 80% 20%,#ad172a66,transparent 36%),linear-gradient(140deg,#071f18,#12090d)}
+.home-showcase-art:after{content:"KZ";position:absolute;inset:0;display:grid;place-items:center;color:#ffffff0b;font:900 clamp(100px,18vw,190px) 'Barlow Condensed',Impact,sans-serif;letter-spacing:-8px;pointer-events:none}
+.home-showcase-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.home-showcase-art.no-photo img{display:none}
+.home-showcase-copy{align-self:center;padding:clamp(22px,4vw,48px);min-width:0}
+.home-showcase-copy small{color:#dfbf75;font-size:10px;font-weight:800;letter-spacing:2px}
+.home-showcase-copy h3{margin:13px 0 10px;color:#fff;font:800 clamp(26px,3.6vw,42px) 'Barlow Condensed',Impact,sans-serif;line-height:1.02}
+.home-showcase-copy p{max-width:470px;margin:0 0 20px;color:#c1c2c9;font-size:13px;line-height:1.7}
+.home-showcase-link{display:inline-flex;align-items:center;gap:12px;padding:11px 16px;border:1px solid #d7b969;border-radius:5px;background:linear-gradient(110deg,#8f1422,#d91e30);color:#fff;font-size:12px;font-weight:700;transition:transform .2s,box-shadow .2s}
+.home-showcase-link:hover{transform:translateY(-2px);box-shadow:0 8px 22px #d91e3044}
+.home-showcase-arrow{width:40px;height:40px;padding:0;border:1px solid #d7b96988;border-radius:50%;background:#ffffff0b;color:#f2d794;font-size:24px;line-height:1;transition:background .2s,transform .2s}
+.home-showcase-arrow:hover{background:#ffffff20;transform:scale(1.06)}
+.home-showcase-dots{display:flex;justify-content:center;gap:7px;margin-top:14px}
+.home-showcase-dot{width:7px;height:7px;padding:0;border:0;border-radius:20px;background:#ffffff44;transition:width .25s,background .25s}
+.home-showcase-dot[aria-current="true"]{width:23px;background:#e0bd6b}
+html[data-theme="light"] .mods-intro-cta{background:linear-gradient(145deg,#f2fff7,#fff 55%,#fff4f4);border-color:#d6c18a;box-shadow:0 16px 38px #23362812,inset 0 1px #fff}
+html[data-theme="light"] .mods-intro-cta p{color:#606873}
+html[data-theme="light"] .mods-eyebrow{color:#916f2c}
+html[data-theme="light"] .home-showcase-heading>p{color:#69717c}
+html[data-theme="light"] .home-showcase-viewport{background:#fff;box-shadow:0 18px 45px #1e293b14}
+html[data-theme="light"] .home-showcase-slide{background:linear-gradient(115deg,#f3fff7,#fff 54%,#fff2f3)}
+html[data-theme="light"] .home-showcase-copy h3{color:#1b2620}
+html[data-theme="light"] .home-showcase-copy p{color:#5e6871}
+html[data-theme="light"] .home-showcase-arrow{background:#ffffff;color:#155c3c;border-color:#d9c17f}
+html[data-theme="light"] .home-showcase-dot{background:#bbc8bf}
+html[data-theme="light"] .home-showcase-dot[aria-current="true"]{background:#a51c2b}
+@media(max-width:760px){
+ .mods-intro{grid-template-columns:1fr;gap:20px;padding-top:48px;padding-bottom:32px}
+ .mods-intro-cta{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:18px}
+ .mods-intro-cta>span{grid-column:1}
+ .mods-intro-cta p{grid-column:1;margin:7px 0 0}
+ .mods-cta-button{grid-column:2;grid-row:1/3;white-space:nowrap;padding:11px 12px}
+ .home-showcase{padding:0 12px;margin-bottom:48px}
+ .home-showcase-heading{align-items:start;flex-direction:column;gap:6px}
+ .home-showcase-shell{grid-template-columns:28px minmax(0,1fr) 28px;gap:5px}
+ .home-showcase-arrow{width:28px;height:34px;border-radius:8px;font-size:20px}
+ .home-showcase-slide{grid-template-columns:1fr;min-height:0}
+ .home-showcase-art{min-height:180px;max-height:220px}
+ .home-showcase-copy{padding:22px}
+ .home-showcase-copy h3{font-size:29px}
+ .home-showcase-copy p{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mods-typed-caret{animation:none}
+ .home-showcase-track{transition:none}
+}
+
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
 <header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar para o tema claro" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span><span class="theme-label" id="theme-label">Modo claro</span></button><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
-<div id="hero"><div class="w"><h1 id="htitle">Carregando</h1><div id="hprice"></div><div><button id="hbuy">Comprar agora</button> <a class="btn ghost" href="#produtos">Ver todas as prévias</a></div><div id="dots"></div></div></div>
 <div class="festive-marquee" aria-label="Mensagens de Natal em movimento"><div class="festive-track" aria-hidden="true"><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span></div></div>
-<section class="holiday-carousel" aria-label="Mensagens especiais de Natal">
- <button class="holiday-arrow" id="holiday-prev" type="button" aria-label="Mensagem anterior">‹</button>
- <div class="holiday-carousel-viewport"><div class="holiday-carousel-track" id="holiday-track" aria-live="off">
-  <div class="holiday-slide"><span class="holiday-slide-icon" aria-hidden="true">🎄</span><div class="holiday-slide-copy"><strong>UM NATAL CHEIO DE CONQUISTAS</strong><span>Que cada partida venha acompanhada de bons momentos e novas vitórias.</span></div></div>
-  <div class="holiday-slide"><span class="holiday-slide-icon" aria-hidden="true">✨</span><div class="holiday-slide-copy"><strong>QUE A MAGIA CHEGUE ATÉ SEU SETUP</strong><span>Um fim de ano iluminado, dentro e fora do game. Aproveite cada momento.</span></div></div>
-  <div class="holiday-slide"><span class="holiday-slide-icon" aria-hidden="true">🎁</span><div class="holiday-slide-copy"><strong>OBRIGADO POR FAZER PARTE DA KZ</strong><span>Sua confiança é o melhor presente da nossa comunidade.</span></div></div>
-  <div class="holiday-slide"><span class="holiday-slide-icon" aria-hidden="true">❄</span><div class="holiday-slide-copy"><strong>NOVOS PLANOS, NOVAS VITÓRIAS</strong><span>Que o próximo ciclo traga boas histórias para contar e muitos motivos para comemorar.</span></div></div>
- </div></div>
- <button class="holiday-arrow" id="holiday-next" type="button" aria-label="Próxima mensagem">›</button>
- <div class="holiday-carousel-bottom" id="holiday-dots" aria-label="Escolher mensagem"><button class="holiday-dot" type="button" aria-label="Mensagem 1" aria-current="true"></button><button class="holiday-dot" type="button" aria-label="Mensagem 2" aria-current="false"></button><button class="holiday-dot" type="button" aria-label="Mensagem 3" aria-current="false"></button><button class="holiday-dot" type="button" aria-label="Mensagem 4" aria-current="false"></button></div>
+<div id="hero"><div class="w"><h1 id="htitle">Carregando</h1><div id="hprice"></div><div><button id="hbuy">Comprar agora</button> <a class="btn ghost" href="#produtos">Ver todas as prévias</a></div><div id="dots"></div></div></div>
+<section class="mods-intro w" aria-labelledby="mods-intro-title">
+ <div class="mods-intro-copy">
+  <span class="mods-eyebrow">O UNIVERSO KZ CHEATS</span>
+  <h2 id="mods-intro-title">Aqui na KZ CHEATS, temos tudo aquilo que você precisa, como:</h2>
+  <div class="mods-typed-line"><a id="mods-typed-link" href="#produtos" aria-label="Conhecer categoria"><span id="mods-typed-text">Hack de Free Fire</span><span class="mods-typed-caret" aria-hidden="true"></span></a></div>
+ </div>
+ <aside class="mods-intro-cta">
+  <span>CONHEÇA NOSSOS MODS</span>
+  <p>Explore as opções da KZ CHEATS e encontre o que combina com seu jogo.</p>
+  <a class="btn mods-cta-button" href="#produtos">Ver produtos <span aria-hidden="true">→</span></a>
+ </aside>
+</section>
+<section class="home-showcase" id="home-showcase" aria-label="Destaques editáveis da KZ CHEATS" hidden>
+ <div class="home-showcase-heading"><div><span>DESTAQUES KZ CHEATS</span><h2>Novidades e conteúdos</h2></div><p>Conteúdos especiais publicados pela equipe.</p></div>
+ <div class="home-showcase-shell">
+  <button class="home-showcase-arrow" id="home-slide-prev" type="button" aria-label="Destaque anterior">‹</button>
+  <div class="home-showcase-viewport"><div class="home-showcase-track" id="home-slide-track" aria-live="polite"></div></div>
+  <button class="home-showcase-arrow" id="home-slide-next" type="button" aria-label="Próximo destaque">›</button>
+ </div>
+ <div class="home-showcase-dots" id="home-slide-dots" aria-label="Escolher destaque"></div>
 </section>
 <main class="w"><section id="produtos"><div class="bar"><h2>Escolha o seu</h2><div class="tabs"><button data-f="all" class="on">Todos</button><button data-f="top">Mais vendidos</button><button data-f="fav">Favoritos</button></div></div><div id="grid" aria-live="polite"></div></section>
 <section id="como"><h2>Como funciona</h2><div class="steps"><div><h3>1. Escolha</h3>Veja a prévia e clique em comprar.</div><div><h3>2. Pague</h3>Faça o Pix e envie o comprovante no WhatsApp.</div><div><h3>3. Receba</h3>Após a conferência, a entrega aparece em Meus pedidos.</div></div></section>
@@ -308,31 +392,84 @@ let savedTheme='dark';
 try{savedTheme=localStorage.getItem(THEME_KEY)||'dark'}catch{}
 applyTheme(savedTheme);
 $('theme-toggle').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
-function initHolidayCarousel(){
-  const track=$('holiday-track'),dots=[...$('holiday-dots').querySelectorAll('button')],slides=[...track.children];
-  if(!track||!slides.length)return;
-  let current=0,timer=null,paused=false;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  const show=index=>{
-    current=(index+slides.length)%slides.length;
-    track.style.transform='translateX(-'+(current*100)+'%)';
-    dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===current)));
-  };
-  const stop=()=>{if(timer){clearInterval(timer);timer=null}};
-  const start=()=>{stop();if(paused||reduced.matches||document.hidden)return;timer=setInterval(()=>show(current+1),4800)};
-  $('holiday-prev').addEventListener('click',()=>{show(current-1);start()});
-  $('holiday-next').addEventListener('click',()=>{show(current+1);start()});
-  dots.forEach((dot,i)=>dot.addEventListener('click',()=>{show(i);start()}));
-  const region=$('holiday-track').parentElement.parentElement;
-  region.addEventListener('mouseenter',()=>{paused=true;stop()});
-  region.addEventListener('mouseleave',()=>{paused=false;start()});
-  region.addEventListener('focusin',()=>{paused=true;stop()});
-  region.addEventListener('focusout',e=>{if(!region.contains(e.relatedTarget)){paused=false;start()}});
-  document.addEventListener('visibilitychange',start);
-  if(reduced.addEventListener)reduced.addEventListener('change',start);
-  show(0);start();
+function initModsTyping(){
+ const link=$('mods-typed-link'),text=$('mods-typed-text');
+ const entries=[
+  {label:'Hack de Free Fire',color:'#ed3346'},
+  {label:'Hack de Roblox',color:'#f2c35e'},
+  {label:'Hack de CS:GO',color:'#73b9ff'},
+  {label:'Mods de FiveM',color:'#64d99e'},
+  {label:'Acesso LIFETIME',color:'#d29cff'},
+  {label:'One State RP',color:'#ff8b72'}
+ ];
+ const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let item=0,position=0,deleting=false;
+ const paint=()=>{const current=entries[item];text.textContent=current.label.slice(0,position);link.style.color=current.color;link.setAttribute('aria-label','Conhecer '+current.label);link.dataset.category=current.label};
+ const step=()=>{
+  if(document.hidden){setTimeout(step,500);return}
+  const current=entries[item];
+  if(!deleting&&position<current.label.length){position++;paint();setTimeout(step,82);return}
+  if(!deleting){deleting=true;setTimeout(step,1500);return}
+  if(position>0){position--;paint();setTimeout(step,38);return}
+  deleting=false;item=(item+1)%entries.length;setTimeout(step,250);
+ };
+ if(reduce.matches){position=entries[0].label.length;paint();return}
+ position=entries[0].label.length;paint();setTimeout(()=>{deleting=true;step()},1500);
+ if(reduce.addEventListener)reduce.addEventListener('change',()=>{if(reduce.matches){position=entries[item].label.length;deleting=false;paint()}});
 }
-initHolidayCarousel();
+initModsTyping();
+function renderHomeCarousel(rawSlides){
+ const root=$('home-showcase'),track=$('home-slide-track'),dotsBox=$('home-slide-dots');
+ const slides=(Array.isArray(rawSlides)?rawSlides:[]).filter(s=>s&&String(s.title||'').trim()).slice(0,8);
+ track.replaceChildren();dotsBox.replaceChildren();
+ if(!slides.length){root.hidden=true;return}
+ root.hidden=false;
+ const cards=slides.map((slide,index)=>{
+  const card=el('article',{className:'home-showcase-slide'});
+  const art=el('div',{className:'home-showcase-art no-photo'});
+  if(/^https:\/\//i.test(String(slide.image||''))){
+   const photo=el('img',{src:slide.image,alt:slide.title||'Imagem do destaque',loading:'lazy'});
+   photo.onerror=()=>{photo.remove();art.classList.add('no-photo')};
+   art.classList.remove('no-photo');art.append(photo);
+  }
+  const copy=el('div',{className:'home-showcase-copy'});
+  copy.append(el('small',{textContent:'DESTAQUE '+String(index+1).padStart(2,'0')+' / KZ CHEATS'}));
+  copy.append(el('h3',{textContent:slide.title}));
+  if(slide.text)copy.append(el('p',{textContent:slide.text}));
+  const cta=el('a',{className:'home-showcase-link',textContent:slide.button||'Ver produtos'});
+  const href=String(slide.href||'#produtos');
+  if(/^https:\/\//i.test(href)){cta.href=href;cta.target='_blank';cta.rel='noopener noreferrer'}
+  else cta.href=/^#[A-Za-z][\w-]*$/.test(href)?href:'#produtos';
+  cta.append(el('span',{textContent:'→','aria-hidden':'true'}));
+  copy.append(cta);card.append(art,copy);return card;
+ });
+ track.append(...cards);
+ const dots=slides.map((slide,index)=>{
+  const dot=el('button',{type:'button',className:'home-showcase-dot','aria-label':'Abrir destaque '+(index+1),'aria-current':index===0?'true':'false'});
+  dot.addEventListener('click',()=>{show(index);restart()});
+  dotsBox.append(dot);return dot;
+ });
+ const prev=$('home-slide-prev'),next=$('home-slide-next');
+ prev.hidden=next.hidden=slides.length<2;
+ let current=0,timer=null,paused=false;
+ const show=n=>{
+  current=(n+slides.length)%slides.length;
+  track.style.transform='translateX(-'+current*100+'%)';
+  dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===current)));
+ };
+ const stop=()=>{if(timer){clearInterval(timer);timer=null}};
+ const start=()=>{stop();if(slides.length>1&&!paused&&!document.hidden&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>show(current+1),5600)};
+ const restart=()=>start();
+ prev.onclick=()=>{show(current-1);restart()};
+ next.onclick=()=>{show(current+1);restart()};
+ const region=$('home-showcase');
+ region.addEventListener('mouseenter',()=>{paused=true;stop()});
+ region.addEventListener('mouseleave',()=>{paused=false;start()});
+ region.addEventListener('focusin',()=>{paused=true;stop()});
+ region.addEventListener('focusout',e=>{if(!region.contains(e.relatedTarget)){paused=false;start()}});
+ document.addEventListener('visibilitychange',start);
+ show(0);start();
+}
 function startSnowfall(){
   const canvas=$('snow');if(!canvas)return;
   const ctx=canvas.getContext('2d');if(!ctx)return;
@@ -512,7 +649,10 @@ function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelector('.tabs .on').className='';b.className='on';tab=b.dataset.f;render()});
 $('q').oninput=render;
 refreshCustomer().then(()=>{if(location.hash==='#entrar')openAccount()});
-fetch('/api/config').then(r=>r.json()).then(({google:id})=>{if(id)document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){const G=window.google.accounts.id;G.initialize({client_id:id,callback:async c=>{if(window.deletingAccount){window.deletingAccount=false;const r=await post('/api/customer/delete',{email:currentCustomer.email,credential:c.credential}),d=await r.json();if(!r.ok)return alert(d.error||'Não foi possível excluir a conta.');currentCustomer=null;updateCustomerButton();$('account').close();alert('Sua conta foi excluída.');location.reload();return}const r=await post('/api/customer/google',{credential:c.credential}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error;return}currentCustomer=d.user;updateCustomerButton();$('account').close();const next=pendingProduct;pendingProduct=null;next?buy(next):openAccount()}});G.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:280})}}))});
+fetch('/api/config').then(r=>r.json()).then(({google:id,homeSlides})=>{
+ renderHomeCarousel(homeSlides);
+ if(id)document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){const G=window.google.accounts.id;G.initialize({client_id:id,callback:async c=>{if(window.deletingAccount){window.deletingAccount=false;const r=await post('/api/customer/delete',{email:currentCustomer.email,credential:c.credential}),d=await r.json();if(!r.ok)return alert(d.error||'Não foi possível excluir a conta.');currentCustomer=null;updateCustomerButton();$('account').close();alert('Sua conta foi excluída.');location.reload();return}const r=await post('/api/customer/google',{credential:c.credential}),d=await r.json();if(!r.ok){$('account-error').textContent=d.error;return}currentCustomer=d.user;updateCustomerButton();$('account').close();const next=pendingProduct;pendingProduct=null;next?buy(next):openAccount()}});G.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:280})}}));
+}).catch(()=>renderHomeCarousel([]));
 fetch('/api/products').then(r=>r.json()).then(ps=>{all=ps.map(p=>({...p,shots:p.frames.length?p.frames:[0,1,2,3,4,5].map(k=>fake(p.title,k))}));render();hero();hideLoader();
   setInterval(()=>{if(++frame%8===0)slide++;if(!$('box').open&&!$('checkout').open&&!$('prodv').open)hero()},700)}).catch(()=>{hideLoader();$('grid').textContent='Não foi possível carregar os produtos. Atualize a página.'});
 const loader=$('page-loader');const hideLoader=()=>loader?.classList.add('done');
