@@ -298,7 +298,9 @@ const run = async (req, res) => {
       db.products = db.products.filter(x => x !== p);
       if (!VERCEL) fs.rmSync('data/videos/' + p.id, { force: true });
     } else if (path === '/api/product') {
-      const p = { id: /^[\w-]{1,40}$/.test(b.id) ? b.id : 'p' + rnd(4), desc: String(b.desc || '').slice(0, 3000), video: b.video === 'local' || /^https:\/\/\S+$/.test(b.video) ? String(b.video).slice(0, 500) : '', title: String(b.title).slice(0, 80), word: String(b.word || '').slice(0, 30),
+      const affiliateUrl = (() => { try { const u = new URL(String(b.affiliateUrl || '')); return u.protocol === 'https:' && u.hostname.includes('.') ? u.href.slice(0, 1000) : ''; } catch { return ''; } })();
+      if (b.affiliateUrl && !affiliateUrl) return send(400, { error: 'O link de afiliado precisa ser um endereço HTTPS válido.' });
+      const p = { id: /^[\w-]{1,40}$/.test(b.id) ? b.id : 'p' + rnd(4), desc: String(b.desc || '').slice(0, 3000), video: b.video === 'local' || /^https:\/\/\S+$/.test(b.video) ? String(b.video).slice(0, 500) : '', affiliateUrl, title: String(b.title).slice(0, 80), word: String(b.word || '').slice(0, 30),
         price: Math.max(1, Math.round(Number(b.price)) || 1), delivery: String(b.delivery || '').slice(0, 1000),
         frames: (b.frames || []).filter(img).slice(0, 8) };
       for (const k of ['text', 'wordColor', 'bg', 'border', 'bar']) p[k] = color(b[k]);
