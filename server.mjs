@@ -158,7 +158,7 @@ const run = async (req, res) => {
   try {
     if (req.method === 'GET' && path === '/favicon.svg') return send(200, fs.readFileSync('public/favicon.svg'), 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
     if (req.method === 'GET' && ['/', '/admin', '/loja', '/meus-pedidos'].includes(path))
-      return send(200, fs.readFileSync('public/' + ({ '/': 'admin', '/admin': 'admin', '/loja': 'index', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
+      return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/loja': 'index', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
     dirty = false;
     await load();
@@ -368,5 +368,5 @@ export default function handler(req, res) {
 if (!VERCEL) {
   await load(); save(); await flush();
   const port = Number(process.env.PORT) || 3000;
-  http.createServer(handler).listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Painel: http://localhost:${port}  |  Loja: http://localhost:${port}/loja\nusuário: dono  senha: ${db.admins[0].pass}`));
+  http.createServer(handler).listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Loja: http://localhost:${port}  |  Painel: http://localhost:${port}/admin\nusuário: dono  senha: ${db.admins[0].pass}`));
 }
