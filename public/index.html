@@ -355,9 +355,9 @@ function startSnowfall(){
       ctx.fill();
       if(!reduce.matches){f.y+=f.s;f.x+=f.w+Math.sin(f.y/80)*.18;if(f.y>height+5){f.y=-5;f.x=Math.random()*width}if(f.x<-6)f.x=width+5;if(f.x>width+6)f.x=-5}
     }
-    if(!reduce.matches&&!document.hidden)raf=requestAnimationFrame(paint);
   }
-  function run(){if(raf)cancelAnimationFrame(raf);raf=0;paint();if(!reduce.matches&&!document.hidden)raf=requestAnimationFrame(paint)}
+  function frame(){paint();if(!reduce.matches&&!document.hidden)raf=requestAnimationFrame(frame)}
+  function run(){if(raf)cancelAnimationFrame(raf);raf=0;paint();if(!reduce.matches&&!document.hidden)raf=requestAnimationFrame(frame)}
   window.addEventListener('resize',resize,{passive:true});
   document.addEventListener('visibilitychange',run);
   if(reduce.addEventListener)reduce.addEventListener('change',run);
