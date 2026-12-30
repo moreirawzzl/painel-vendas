@@ -4,7 +4,7 @@ import { customerAuth, customerForRequest, callbackPath } from '../customer-auth
 
 const T0 = Date.now(), origin = 'http://localhost:3000', password = 'uma-senha-de-teste';
 function setup({ googleEmail = 'ana@example.com', googleId = 'G1' } = {}) {
-  const db = { secret: 'x', customers: [], customerSessions: [] }, jar = {}, sent = [];
+  const db = { secret: 'x', customers: [], customerSessions: [], orders: [] }, jar = {}, sent = [];
   const ok = data => ({ ok: true, code: 200, data });
   const provider = {
     otp: {
@@ -137,4 +137,22 @@ test('recusa outra origem, dados inválidos e provedor fora do ar', async () => 
   assert.equal((await s.call('register', { email: { a: 1 }, password })).status, 400);
   s.provider.otp.signUpOrIn.email = async () => { throw Error('rede'); };
   assert.equal((await s.call('register', { email, password })).status, 503);
+});
+
+test('exclusão exige sessão confirmada e código por e-mail', async () => {
+  const s = setup(), email = 'ana@example.com';
+  assert.equal((await s.call('delete/start', {})).status, 401);
+  await s.call('register', { email, password });
+  await s.call('verify', { code: '123456' });
+  const id = s.me().id;
+  s.db.orders.push({ code: 'KZ-TEST', customerId: id, title: 'Produto', price: 1000 });
+  assert.equal((await s.call('delete/start', {})).status, 202);
+  assert.equal(s.me().id, id, 'a conta continua ativa enquanto a exclusão aguarda confirmação');
+  assert.equal((await s.call('verify', { code: '000000' })).status, 401);
+  assert.equal((await s.call('verify', { code: '123456' })).status, 200);
+  assert.equal(s.me(), null);
+  assert.equal(s.db.customers.length, 0);
+  assert.equal(s.db.customerSessions.length, 0);
+  assert.equal(s.db.orders.length, 1);
+  assert.equal(s.db.orders[0].customerId, undefined, 'pedido permanece sem vínculo com a conta excluída');
 });
