@@ -33,8 +33,11 @@ const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const KV = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL, KT = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const VERCEL = !!process.env.VERCEL;
 const catalogOnly = VERCEL && (!KV || !KT);
-const redis = async (...c) => { const j = await (await fetch(KV, { method: 'POST', headers: { authorization: 'Bearer ' + KT }, body: JSON.stringify(c) })).json(); if (j.error) throw Error(j.error); return j.result; };
+const redis = async (...c) => { const j = await (await fetch(KV, { method: 'POST', headers: { authorization: 'Bearer ' + KT }, body: JSON.stringify(c), signal: AbortSignal.timeout(8000) })).json(); if (j.error) throw Error(j.error); return j.result; };
 const sha = v => crypto.createHash('sha256').update(String(v)).digest('hex');
+// E-mails com acesso total ao painel: definidos só no ambiente, nunca no código.
+const owners = () => (process.env.OWNER_EMAILS || '').toLowerCase().split(/[,;\s]+/).filter(e => e.includes('@'));
+const isOwner = user => user === 'dono' || owners().includes(user);
 let db, dirty = false;
 const fresh = () => ({
   secret: rnd(32), pix: 'CONFIGURE-SUA-CHAVE-PIX', orders: [], events: {},
@@ -50,6 +53,7 @@ const init = d => {
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
   d.homeSlides = cleanHomeSlides(d.homeSlides ?? freshHomeSlides());
   for (const a of d.admins) a.totp ||= secret();
+  for (const user of owners()) if (!d.admins.some(a => a.user === user)) { d.admins.push({ user, totp: secret() }); save(); }
   // In production the owner password belongs only in Vercel's secret store.
   if (VERCEL) delete d.admins[0].pass;
   else if (process.env.ADMIN_PASSWORD) d.admins[0].pass = process.env.ADMIN_PASSWORD;
@@ -81,14 +85,27 @@ const totp = (secret, step) => {
   return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
 };
 const secret = () => [...crypto.randomBytes(32)].map(b => B32[b % 32]).join('');
-const okTotp = (a, code) => { const s = Math.floor(Date.now() / 3e4); return [s - 1, s, s + 1].some(x => totp(a.totp, x) === code); };
+const same = (a, b) => crypto.timingSafeEqual(Buffer.from(sha(a), 'hex'), Buffer.from(sha(b), 'hex'));
+// Cada código vale uma vez só; 6 erros seguidos bloqueiam a conta por 15 minutos.
+const okTotp = (a, code) => {
+  const now = Date.now();
+  if (a.lockedUntil > now) return false;
+  const s = Math.floor(now / 3e4);
+  const step = [s - 1, s, s + 1].find(x => x > (a.lastStep || 0) && same(totp(a.totp, x), code));
+  if (step === undefined) {
+    a.fails = (a.fails || 0) + 1;
+    if (a.fails >= 6) { a.fails = 0; a.lockedUntil = now + 9e5; }
+    save(); return false;
+  }
+  a.lastStep = step; a.fails = 0; save(); return true;
+};
 const googleEmail = async credential => {
-  const t = await (await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential))).json();
+  const t = await (await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential), { signal: AbortSignal.timeout(8000) })).json();
   return process.env.GOOGLE_CLIENT_ID && t.aud === process.env.GOOGLE_CLIENT_ID && t.email_verified === 'true' ? t.email.toLowerCase() : null;
 };
-const body = req => req.body !== undefined ? Promise.resolve(req.body) : new Promise((ok, no) => {
+const body = (req, max = 6e6) => req.parsed !== undefined ? Promise.resolve(req.parsed) : req.body !== undefined ? Promise.resolve(req.body) : new Promise((ok, no) => {
   let s = '';
-  req.on('data', d => { s += d; if (s.length > 6e6) { no(Error('grande')); req.destroy(); } });
+  req.on('data', d => { s += d; if (s.length > max) { no(Error('grande')); req.destroy(); } });
   req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { no(e); } });
 });
 const color = v => /^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff';
@@ -123,7 +140,8 @@ const run = async (req, res) => {
   const mutates = req.method === 'POST' || path === callbackPath;
   const send = async (code, data, type = 'application/json', head = {}) => {
     if (mutates || !KV) await flush();
-    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'cache-control': 'no-store', ...head });
+    res.writeHead(code, { 'content-type': type + '; charset=utf-8', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'cache-control': 'no-store', 'referrer-policy': 'strict-origin-when-cross-origin',
+      'content-security-policy': "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'", ...head });
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
   try {
@@ -177,7 +195,7 @@ const run = async (req, res) => {
     }
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
-      return send(200, { stats: stats(), products: db.products, homeSlides: cleanHomeSlides(db.homeSlides), orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, team: db.admins.map(a => ({ user: a.user, ok: !!a.ok })) });
+      return send(200, { stats: stats(), products: db.products, homeSlides: cleanHomeSlides(db.homeSlides), orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, owner: isOwner(admin.user), team: db.admins.map(a => ({ user: a.user, ok: !!a.ok, owner: isOwner(a.user) })) });
     }
     if (req.method === 'POST' && path === '/api/video') {
       const p = logged && db.products.find(x => x.id === url.searchParams.get('id'));
@@ -212,7 +230,7 @@ const run = async (req, res) => {
       let a;
       if (path === '/api/login') a = db.admins.find(a => {
         const password = VERCEL && a.user === 'dono' ? process.env.ADMIN_PASSWORD : a.pass;
-        return a.user === b.user && password && password === b.pass;
+        return a.user === b.user && !!password && typeof b.pass === 'string' && same(password, b.pass);
       });
       else { const email = await googleEmail(b.credential); a = email && db.admins.find(a => a.user === email); }
       if (!a) return send(401, { error: 'Conta ou senha sem acesso ao painel' });
@@ -233,13 +251,17 @@ const run = async (req, res) => {
     if (path === '/api/logout') { db.sessions = db.sessions.filter(x => x !== admin); save(); return send(200, {}); }
     if (path === '/api/team') {
       const email = String(b.email).trim().toLowerCase();
-      if (admin.user !== 'dono') return send(403, { error: 'Só o dono altera a equipe' });
+      if (!isOwner(admin.user)) return send(403, { error: 'Só o dono altera a equipe' });
+      if (isOwner(email)) return send(400, { error: 'Esse acesso é definido no servidor' });
       if (!/^[^@\s]+@gmail\.com$/.test(email)) return send(400, { error: 'Informe um Gmail válido' });
+      if (!okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto ou já usado' });
+      db.sessions = db.sessions.filter(s => s.user !== email);
       db.admins = db.admins.filter(a => a.user !== email);
       if (!b.remove) db.admins.push({ user: email, totp: secret() });
       save(); return send(200, {});
     }
-    if (['/api/confirm', '/api/pix', '/api/product/delete'].includes(path) && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto' });
+    if (path === '/api/pix' && !isOwner(admin.user)) return send(403, { error: 'Só o dono altera a chave Pix' });
+    if (['/api/confirm', '/api/pix', '/api/product/delete'].includes(path) && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto ou já usado' });
     if (path === '/api/product/delete') {
       const p = db.products.find(x => x.id === b.id);
       if (!p) return send(404, { error: 'Produto não existe' });
@@ -253,6 +275,8 @@ const run = async (req, res) => {
       for (const k of ['text', 'wordColor', 'bg', 'border', 'bar']) p[k] = color(b[k]);
       p.colors = Object.fromEntries(Object.entries(b.colors || {}).slice(0, 40).filter(([k, v]) => /^\d{1,2}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)));
       const i = db.products.findIndex(x => x.id === p.id);
+      if (p.delivery !== (i < 0 ? '' : db.products[i].delivery) && !okTotp(db.admins.find(a => a.user === admin.user), b.otp))
+        return send(401, { error: 'Para alterar a entrega, informe um código 2FA novo', needOtp: true });
       if (i < 0) db.products.push(p); else db.products[i] = p;
       db.products = db.products.filter(x => !x.demo || x.id === p.id);
     } else if (path === '/api/confirm') {
@@ -265,14 +289,33 @@ const run = async (req, res) => {
   } catch { send(400, { error: 'Requisição inválida' }); }
 };
 
-// vídeo completo: sem link direto para o arquivo e sem abrir como página
+const publicHttps = v => {
+  try {
+    const u = new URL(v), h = u.hostname;
+    return u.protocol === 'https:' && h.includes('.') && !/^[\d.]+$/.test(h) && !h.startsWith('[') && !/\.(local|internal|localhost)\.?$/.test(h) ? u : null;
+  } catch { return null; }
+};
+// segue no máximo 3 redirecionamentos, validando cada destino
+const fetchVideo = async (target, headers) => {
+  for (let i = 0; i < 4; i++) {
+    const u = publicHttps(target); if (!u) break;
+    const r = await fetch(u, { headers, redirect: 'manual' });
+    if (r.status < 300 || r.status >= 400) return r;
+    target = new URL(r.headers.get('location'), u).href;
+  }
+  throw Error('fonte');
+};
+
+// vídeo de demonstração: é PÚBLICO (quem abre a loja consegue baixar). Não coloque aqui o conteúdo pago.
 async function video(req, res, url) {
+  const ip = VERCEL ? String(req.headers['x-forwarded-for'] || '').split(',')[0] : req.socket.remoteAddress;
+  if (limit(ip + 'video', 180, 6e4)) { res.writeHead(429); return res.end(); }
   const data = KV ? JSON.parse(await redis('GET', 'kz:db')) : db;
   const p = data.products.find(x => x.id === url.searchParams.get('id')), dest = req.headers['sec-fetch-dest'], range = req.headers.range;
   if (!p?.video || (dest && dest !== 'video')) { res.writeHead(404); return res.end(); }
   const head = { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'private, no-store', 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin' };
   if (p.video !== 'local') {
-    const r = await fetch(p.video, { headers: range ? { range } : {} });
+    const r = await fetchVideo(p.video, range ? { range } : {});
     if (!r.ok) throw Error('fonte');
     for (const h of ['content-length', 'content-range']) if (r.headers.get(h)) head[h] = r.headers.get(h);
     res.writeHead(r.status, head); return pipeline(Readable.fromWeb(r.body), res);
@@ -286,8 +329,15 @@ async function video(req, res, url) {
 }
 
 let queue = Promise.resolve();
-export default function handler(req, res) {
-  const url = new URL(req.url, 'http://x');
+const BIG = ['/api/product', '/api/confirm', '/api/home-slides'];
+export default async function handler(req, res) {
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
+  // Recebe o corpo ANTES de entrar na fila: um envio lento não trava o resto da loja.
+  if (req.method === 'POST' && url.pathname !== '/api/video' && req.headers['content-type']?.startsWith('application/json')) {
+    try { req.parsed = await body(req, BIG.includes(url.pathname) ? 6e6 : 16e3); }
+    catch { if (!res.destroyed) { res.writeHead(400); res.end(); } return; }
+  }
   if (req.method === 'GET' && url.pathname === '/api/video') return video(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(404); res.end(); });
   return queue = queue.then(async () => {
     const id = rnd(8), lock = !catalogOnly && KV && (req.method === 'POST' || url.pathname === callbackPath);
@@ -301,5 +351,5 @@ export default function handler(req, res) {
 if (!VERCEL) {
   await load(); save(); await flush();
   const port = Number(process.env.PORT) || 3000;
-  http.createServer(handler).listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Loja: http://localhost:${port}  |  Painel: http://localhost:${port}/admin\nusuário: dono  senha: ${db.admins[0].pass}`));
+  http.createServer(handler).listen(port, process.env.HOST || '0.0.0.0', () => console.log(`Loja: http://localhost:${port}  |  Painel: http://localhost:${port}/admin\nusuário: dono  senha: ${process.env.ADMIN_PASSWORD ? '(a do ADMIN_PASSWORD)' : db.admins[0].pass}`));
 }
