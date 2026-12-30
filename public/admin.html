@@ -23,18 +23,43 @@ main{padding:28px;min-width:0}
 #pv{border:1px solid;border-bottom-width:5px;border-radius:8px;overflow:hidden;align-self:start}#pv div{aspect-ratio:16/9;background:#2a0a10 center/cover}#pv h2,#pv p{margin:14px}
 dialog{background:#12070a;color:#fff;border:1px solid #e61c2b;border-radius:10px;width:min(400px,94vw)}dialog::backdrop{background:#000d}
 @media(max-width:800px){#auth,#app,.two{grid-template-columns:1fr}.brand{padding:28px}aside{flex-direction:row;overflow-x:auto}}
+
+.home-slide-preview{position:relative;min-height:240px;overflow:hidden;border:1px solid #49302a;border-radius:9px;background:radial-gradient(circle at 30% 35%,#1d754b88,transparent 44%),radial-gradient(circle at 85% 15%,#ad172a66,transparent 35%),linear-gradient(140deg,#071f18,#12090d);display:flex;align-items:end}
+.home-slide-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.home-slide-preview-copy{position:relative;z-index:1;width:100%;padding:22px;background:linear-gradient(0deg,#000e,transparent)}
+.home-slide-preview-copy strong{display:block;font:800 25px 'Barlow Condensed',Impact,sans-serif}
+.home-slide-preview-copy span{display:block;margin-top:8px;color:#e0e0e0;font-size:12px;line-height:1.5}
+@media(max-width:800px){#home-slide-form .row{flex-wrap:wrap}.home-slide-preview{min-height:190px}}
+
 </style>
 <div id="auth"><div class="brand"><h1>KZ<br>CHEATS</h1><p>Painel da equipe. Acesso com verificação em duas etapas.</p></div>
 <div class="side"><form class="card" id="login"><h1>Entrar</h1>
 <div id="step1"><label>Usuário<input id="user" autocomplete="username" value="dono"></label><label>Senha<input id="pass" type="password" autocomplete="current-password"></label></div>
 <div id="step2" hidden><div id="setup" hidden><p>Abra o Google Authenticator, toque em + e leia o QR Code.</p><div id="qr"></div><p id="manual" style="overflow-wrap:anywhere;color:#b8a3a6"></p></div><label>Código de 6 números<input id="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label></div>
 <p class="err" id="err" role="alert"></p><button class="wide">Continuar</button><div id="gbtn" style="margin-top:16px"></div></form></div></div>
-<div id="app" hidden><aside><h2>KZ CHEATS</h2><button data-v="home" class="on">Visão geral</button><button data-v="orders">Pedidos</button><button data-v="ads">Anúncios</button><button data-v="team">Equipe</button><button data-v="pay">Pix</button><button id="out">Sair</button></aside>
+<div id="app" hidden><aside><h2>KZ CHEATS</h2><button data-v="home" class="on">Visão geral</button><button data-v="orders">Pedidos</button><button data-v="ads">Anúncios</button><button data-v="homecontent">Página inicial</button><button data-v="team">Equipe</button><button data-v="pay">Pix</button><button id="out">Sair</button></aside>
 <main>
 <section id="home"><h1>Visão geral</h1><div class="kpis" id="kpis"></div><div class="box" style="margin-top:16px"><h2>Vendas por dia neste mês</h2><div id="chart"></div></div></section>
 <section id="orders" hidden><h1>Histórico de compras</h1><div class="row"><input id="find" placeholder="Buscar por código ou produto"><select id="st"><option value="">Todos</option><option>pendente</option><option>pago</option><option>expirado</option></select></div><div class="scroll"><table id="rows"></table></div></section>
 <section id="ads" hidden><h1>Anúncios</h1><div class="two"><form id="prod"><label>Editar<select id="pick"></select></label><label>Título<input name="title" required></label><label>Palavra colorida<input name="word"></label><label>Preço em reais<input name="price" type="number" step="0.01" min="0.01" required></label><label>Descrição<textarea name="desc" rows="5"></textarea></label><label>Link https do vídeo completo (obrigatório na Vercel)<input name="link"></label><label>Entrega (link ou chave)<input name="delivery"></label>
 <div class="row"><label>Texto<input type="color" name="text"></label><label>Palavra<input type="color" name="wordColor"></label><label>Fundo<input type="color" name="bg"></label><label>Borda<input type="color" name="border"></label><label>Barra<input type="color" name="bar"></label></div><label>Vídeo (MP4): gera a prévia e sobe o vídeo completo<input type="file" id="video" accept="video/*"></label><p style="color:#b8a3a6">Para colorir uma palavra, escolha a cor em “Palavra” e toque nela na prévia. Toque de novo para tirar.</p><button>Salvar anúncio</button> <button type="button" id="del">Excluir produto</button></form><div id="pv"></div></div></section>
+<section id="homecontent" hidden>
+ <h1>Conteúdo da página inicial</h1>
+ <p style="color:#b8a3a6;line-height:1.6;margin:0 0 20px">Edite o carrossel exibido na página inicial. Você pode criar até 8 destaques com frase, descrição, foto e destino do botão. As alterações aparecem para os visitantes após salvar.</p>
+ <div class="two">
+  <form id="home-slide-form" class="box">
+   <label>Selecionar destaque<select id="home-slide-pick"></select></label>
+   <label>Frase principal<input id="home-slide-title" maxlength="90" required placeholder="Ex.: Novidades chegaram à KZ"></label>
+   <label>Texto de apoio<textarea id="home-slide-text" rows="4" maxlength="280" placeholder="Escreva uma frase curta para acompanhar o destaque."></textarea></label>
+   <label>Foto (URL HTTPS)<input id="home-slide-image" type="text" maxlength="1200" placeholder="https://..."></label>
+   <label>Texto do botão<input id="home-slide-button" maxlength="40" placeholder="Ver produtos"></label>
+   <label>Destino do botão<input id="home-slide-href" type="text" maxlength="600" value="#produtos" placeholder="#produtos ou https://..."></label>
+   <div class="row"><button type="submit">Salvar destaque</button><button type="button" id="home-slide-new">Novo destaque</button><button type="button" id="home-slide-delete">Excluir</button></div>
+   <p style="color:#b8a3a6;font-size:12px;line-height:1.6;margin-bottom:0">Use links HTTPS de imagens (por exemplo, ImgBB ou Imgur). O botão pode apontar para uma seção da loja, como #produtos, ou para um endereço HTTPS. Máximo de 8 destaques.</p>
+  </form>
+  <div class="box"><h2>Prévia do destaque</h2><div id="home-slide-preview" class="home-slide-preview"></div><p style="color:#b8a3a6;font-size:12px;line-height:1.6">A prévia acompanha o texto e a foto enquanto você edita. A página inicial utiliza o mesmo conteúdo depois de salvo.</p></div>
+ </div>
+</section>
 <section id="team" hidden><h1>Equipe</h1><form class="row" id="tf"><input id="email" type="email" placeholder="nome@gmail.com" required><button>Tornar admin</button></form><table id="members"></table></section>
 <section id="pay" hidden><h1>Chave Pix</h1><form class="row" id="pixf"><input id="pix"><button>Salvar</button></form></section>
 </main></div>
@@ -59,8 +84,59 @@ async function load(){
   const max=Math.max(1,...s.days);$('chart').replaceChildren(...s.days.map((v,i)=>el('i',{style:'height:'+v/max*100+'%',title:'Dia '+(i+1)+': '+brl(v)})));
   $('pick').replaceChildren(new Option('Novo anúncio',''),...D.products.map(p=>new Option(p.title,p.id)));$('pix').value=D.pix;
   $('members').replaceChildren(...D.team.map(m=>{const tr=el('tr');tr.append(el('td',{textContent:m.user}),el('td',{textContent:m.ok?'2FA ativo':'aguardando primeiro acesso'}));const td=el('td');if(D.me==='dono'&&m.user!=='dono'){const b=el('button',{textContent:'Remover'});b.onclick=async()=>{if(await post('/api/team',{email:m.user,remove:true}))load()};td.append(b)}tr.append(td);return tr}));
-  list();fill();
+  list();fill();fillHomeSlideEditor();
 }
+function fillHomeSlideEditor(){
+ const slides=Array.isArray(D.homeSlides)?D.homeSlides:[];
+ const pick=$('home-slide-pick'),previous=pick.value;
+ pick.replaceChildren(new Option('Novo destaque',''),...slides.map(s=>new Option(s.title,s.id)));
+ const selected=slides.some(s=>s.id===previous)?previous:(slides[0]?.id||'');
+ pick.value=selected;
+ const current=slides.find(s=>s.id===selected);
+ $('home-slide-title').value=current?.title||'';
+ $('home-slide-text').value=current?.text||'';
+ $('home-slide-image').value=current?.image||'';
+ $('home-slide-button').value=current?.button||'Ver produtos';
+ $('home-slide-href').value=current?.href||'#produtos';
+ $('home-slide-delete').hidden=!current;
+ previewHomeSlide();
+}
+function previewHomeSlide(){
+ const preview=$('home-slide-preview');preview.replaceChildren();
+ const image=$('home-slide-image').value.trim();
+ if(/^https:\/\//i.test(image))preview.append(el('img',{src:image,alt:'Prévia da foto do destaque',onerror(){this.remove()}}));
+ const copy=el('div',{className:'home-slide-preview-copy'});
+ copy.append(el('strong',{textContent:$('home-slide-title').value||'Sua frase aparecerá aqui'}));
+ if($('home-slide-text').value)copy.append(el('span',{textContent:$('home-slide-text').value}));
+ preview.append(copy);
+}
+$('home-slide-pick').onchange=fillHomeSlideEditor;
+$('home-slide-new').onclick=()=>{
+ $('home-slide-pick').value='';$('home-slide-title').value='';$('home-slide-text').value='';
+ $('home-slide-image').value='';$('home-slide-button').value='Ver produtos';
+ $('home-slide-href').value='#produtos';$('home-slide-delete').hidden=true;previewHomeSlide();
+ $('home-slide-title').focus();
+};
+for(const id of ['home-slide-title','home-slide-text','home-slide-image','home-slide-button','home-slide-href'])$(id).addEventListener('input',previewHomeSlide);
+$('home-slide-form').onsubmit=async e=>{
+ e.preventDefault();
+ const title=$('home-slide-title').value.trim();
+ if(!title)return alert('Digite a frase principal do destaque.');
+ const id=$('home-slide-pick').value||'home-'+Date.now().toString(36);
+ const slide={id,title,text:$('home-slide-text').value,image:$('home-slide-image').value.trim(),button:$('home-slide-button').value.trim()||'Ver produtos',href:$('home-slide-href').value.trim()||'#produtos'};
+ const slides=Array.isArray(D.homeSlides)?[...D.homeSlides]:[];
+ const at=slides.findIndex(s=>s.id===id);
+ if(at<0&&slides.length>=8)return alert('O limite é de 8 destaques. Exclua um antes de adicionar outro.');
+ if(at<0)slides.push(slide);else slides[at]=slide;
+ const result=await post('/api/home-slides',{slides});
+ if(result){await load();$('home-slide-pick').value=id;fillHomeSlideEditor();alert('Destaque salvo na página inicial.')}
+};
+$('home-slide-delete').onclick=async()=>{
+ const id=$('home-slide-pick').value;if(!id)return;
+ if(!confirm('Excluir este destaque da página inicial?'))return;
+ const slides=(D.homeSlides||[]).filter(s=>s.id!==id);
+ if(await post('/api/home-slides',{slides})){await load();alert('Destaque excluído.')}
+};
 function list(){const q=$('find').value.toLowerCase(),f=$('st').value;
   $('rows').replaceChildren(...D.orders.filter(o=>(o.code+o.title).toLowerCase().includes(q)&&(!f||o.status===f)).map(o=>{const tr=el('tr');for(const t of [o.code,o.title,brl(o.price),new Date(o.at).toLocaleString('pt-BR'),o.status+(o.by?' por '+o.by:'')])tr.append(el('td',{textContent:t}));const td=el('td');
     if(o.receipt)td.append(el('img',{src:o.receipt,alt:'Comprovante'}));else if(o.status==='pendente'){const b=el('button',{textContent:'Confirmar'});b.onclick=()=>{order=o.code;$('cf').reset();$('ct').textContent='Pedido '+o.code;$('dlg').showModal()};td.append(b)}tr.append(td);return tr}))}
