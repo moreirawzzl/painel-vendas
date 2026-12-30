@@ -220,7 +220,6 @@ html[data-theme="light"] .theme-toggle-icon{transform:rotate(180deg)}
  #mine{padding:10px 12px;font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
- .festive-track{animation:none}
  .loader-ring{animation-duration:2s}
  .holiday-carousel-track{transition:none}
  #hero:after{animation:none}
@@ -236,8 +235,7 @@ html[data-theme="light"] .theme-toggle-icon{transform:rotate(180deg)}
 .mods-eyebrow:before{content:"";width:28px;height:1px;background:linear-gradient(90deg,#16754a,#e4c77c)}
 .mods-intro h2{max-width:760px;font-size:clamp(31px,4.4vw,55px);line-height:1.05;letter-spacing:-.5px}
 .mods-typed-line{display:flex;align-items:center;min-height:58px;margin-top:12px;font:800 clamp(25px,3.4vw,39px) 'Barlow Condensed',Impact,sans-serif}
-#mods-typed-link{display:inline-flex;align-items:center;gap:5px;min-height:48px;color:#ed3346;text-shadow:0 0 22px currentColor;transition:color .2s;text-decoration:none}
-#mods-typed-link:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+#mods-typed-word{display:inline-flex;align-items:center;gap:5px;min-height:48px;color:#ed3346;text-shadow:0 0 22px currentColor;transition:color .2s}
 .mods-typed-caret{width:2px;height:1.05em;background:currentColor;animation:mods-caret .8s steps(1,end) infinite}
 @keyframes mods-caret{50%{opacity:0}}
 .mods-intro-cta{position:relative;padding:24px;border:1px solid #d2ad5b66;border-radius:12px;background:linear-gradient(145deg,#0d3326dd,#111217 55%,#351018cc);box-shadow:0 16px 38px #0004,inset 0 1px #ffffff10}
@@ -298,7 +296,6 @@ html[data-theme="light"] .home-showcase-dot[aria-current="true"]{background:#a51
  .home-showcase-copy p{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){
- .mods-typed-caret{animation:none}
  .home-showcase-track{transition:none}
 }
 
@@ -307,12 +304,11 @@ html[data-theme="light"] .home-showcase-dot[aria-current="true"]{background:#a51
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
 <header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar para o tema claro" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span><span class="theme-label" id="theme-label">Modo claro</span></button><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
 <div class="festive-marquee" aria-label="Mensagens de Natal em movimento"><div class="festive-track" aria-hidden="true"><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span></div></div>
-<div id="hero"><div class="w"><h1 id="htitle">Carregando</h1><div id="hprice"></div><div><button id="hbuy">Comprar agora</button> <a class="btn ghost" href="#produtos">Ver todas as prévias</a></div><div id="dots"></div></div></div>
 <section class="mods-intro w" aria-labelledby="mods-intro-title">
  <div class="mods-intro-copy">
   <span class="mods-eyebrow">O UNIVERSO KZ CHEATS</span>
   <h2 id="mods-intro-title">Aqui na KZ CHEATS, temos tudo aquilo que você precisa, como:</h2>
-  <div class="mods-typed-line"><a id="mods-typed-link" href="#produtos" aria-label="Conhecer categoria"><span id="mods-typed-text">Hack de Free Fire</span><span class="mods-typed-caret" aria-hidden="true"></span></a></div>
+  <div class="mods-typed-line"><span id="mods-typed-word" aria-live="polite"><span id="mods-typed-text">Hack de Free Fire</span><span class="mods-typed-caret" aria-hidden="true"></span></span></div>
  </div>
  <aside class="mods-intro-cta">
   <span>CONHEÇA NOSSOS MODS</span>
@@ -320,6 +316,7 @@ html[data-theme="light"] .home-showcase-dot[aria-current="true"]{background:#a51
   <a class="btn mods-cta-button" href="#produtos">Ver produtos <span aria-hidden="true">→</span></a>
  </aside>
 </section>
+<div id="hero"><div class="w"><h1 id="htitle">Carregando</h1><div id="hprice"></div><div><button id="hbuy">Comprar agora</button> <a class="btn ghost" href="#produtos">Ver todas as prévias</a></div><div id="dots"></div></div></div>
 <section class="home-showcase" id="home-showcase" aria-label="Destaques editáveis da KZ CHEATS" hidden>
  <div class="home-showcase-heading"><div><span>DESTAQUES KZ CHEATS</span><h2>Novidades e conteúdos</h2></div><p>Conteúdos especiais publicados pela equipe.</p></div>
  <div class="home-showcase-shell">
@@ -393,7 +390,7 @@ try{savedTheme=localStorage.getItem(THEME_KEY)||'dark'}catch{}
 applyTheme(savedTheme);
 $('theme-toggle').addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 function initModsTyping(){
- const link=$('mods-typed-link'),text=$('mods-typed-text');
+ const word=$('mods-typed-word'),text=$('mods-typed-text');
  const entries=[
   {label:'Hack de Free Fire',color:'#ed3346'},
   {label:'Hack de Roblox',color:'#f2c35e'},
@@ -402,9 +399,8 @@ function initModsTyping(){
   {label:'Acesso LIFETIME',color:'#d29cff'},
   {label:'One State RP',color:'#ff8b72'}
  ];
- const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
  let item=0,position=0,deleting=false;
- const paint=()=>{const current=entries[item];text.textContent=current.label.slice(0,position);link.style.color=current.color;link.setAttribute('aria-label','Conhecer '+current.label);link.dataset.category=current.label};
+ const paint=()=>{const current=entries[item];text.textContent=current.label.slice(0,position);word.style.color=current.color};
  const step=()=>{
   if(document.hidden){setTimeout(step,500);return}
   const current=entries[item];
@@ -413,9 +409,7 @@ function initModsTyping(){
   if(position>0){position--;paint();setTimeout(step,38);return}
   deleting=false;item=(item+1)%entries.length;setTimeout(step,250);
  };
- if(reduce.matches){position=entries[0].label.length;paint();return}
  position=entries[0].label.length;paint();setTimeout(()=>{deleting=true;step()},1500);
- if(reduce.addEventListener)reduce.addEventListener('change',()=>{if(reduce.matches){position=entries[item].label.length;deleting=false;paint()}});
 }
 initModsTyping();
 function renderHomeCarousel(rawSlides){
