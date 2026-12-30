@@ -86,7 +86,7 @@ const startCustomerSession = (res, account) => {
   save();
   return { 'set-cookie': 'kz_customer=' + token + '; HttpOnly; SameSite=Strict; Path=/; Max-Age=' + Math.floor(CUSTOMER_SESSION_TTL / 1000) + secure };
 };
-const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt });
+const publicCustomer = account => ({ id: account.id, email: account.email, createdAt: account.createdAt, google: !!account.google });
 
 const okTotp = (a, code) => { const s = Math.floor(Date.now() / 3e4); return [s - 1, s, s + 1].some(x => totp(a.totp, x) === code); };
 const googleEmail = async credential => {
@@ -133,6 +133,7 @@ const run = async (req, res) => {
     res.end(type === 'application/json' ? JSON.stringify(data) : data);
   };
   try {
+    if (req.method === 'GET' && path === '/favicon.svg') return send(200, fs.readFileSync('public/favicon.svg'), 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
     if (req.method === 'GET' && ['/', '/admin', '/meus-pedidos'].includes(path))
       return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
     if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
@@ -192,6 +193,29 @@ const run = async (req, res) => {
       const account = db.customers.find(item => item.email === email);
       if (!account || !passwordMatches(password, account)) return send(401, { error: 'E-mail ou senha incorretos.' });
       return send(200, { user: publicCustomer(account) }, 'application/json', startCustomerSession(res, account));
+    }
+    if (path === '/api/customer/delete') {
+      if (!customer) return send(401, { error: 'Entre novamente para excluir sua conta.' });
+      if (limit(ip + 'customer-delete', 5, 60 * 60 * 1000)) return send(429, { error: 'Muitas tentativas. Aguarde antes de tentar novamente.' });
+      const account = db.customers.find(item => item.id === customer.id);
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!account || email !== account.email) return send(400, { error: 'Confirme o e-mail da conta.' });
+      if (account.google) {
+        const verified = await googleEmail(b.credential);
+        if (verified !== account.email) return send(401, { error: 'Confirme sua identidade com a conta Google vinculada.' });
+      } else if (!passwordMatches(String(b.password || ''), account)) {
+        return send(401, { error: 'Senha atual incorreta.' });
+      }
+      // Remove credenciais e sessões. Mantém registros financeiros anonimizados sem vínculo com a conta.
+      db.orders = db.orders.map(order => {
+        if (order.customerId !== account.id) return order;
+        const { customerId, ...anonymized } = order;
+        return anonymized;
+      });
+      db.customerSessions = db.customerSessions.filter(item => item.customerId !== account.id);
+      db.customers = db.customers.filter(item => item.id !== account.id);
+      save();
+      return send(200, { ok: true }, 'application/json', { 'set-cookie': 'kz_customer=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
     }
     if (path === '/api/customer/google') {
       const email = await googleEmail(b.credential);
