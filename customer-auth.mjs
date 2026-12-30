@@ -137,6 +137,15 @@ export async function customerAuth({ req, url, db, body, ip, provider = identity
     return reply(202, details(challenge), [cookie('challenge', proof, challengeTTL / 1000)]);
   }
 
+  if (path === '/api/customer/delete/start') {
+    const customer = customerForRequest(req, db);
+    if (!customer) return fail(401, 'Entre novamente para confirmar a exclusão da conta.');
+    const account = db.customers.find(item => item.id === customer.id);
+    if (!account?.descopeId) return fail(401, 'Não foi possível validar a sessão. Entre novamente.');
+    if (limit('delete-start', account.email, 3, 60 * minute)) return paused();
+    return await deliver({ method: 'delete', email: account.email, accountId: account.id });
+  }
+
   try {
     if (path === '/api/customer/google/start') {
       if (limit('google', ip, 12, 10 * minute)) return paused();
@@ -213,6 +222,20 @@ export async function customerAuth({ req, url, db, body, ip, provider = identity
     const linked = db.customers.find(a => a.descopeId === user.userId);
     if ((linked && linked !== account) || (account?.descopeId && account.descopeId !== user.userId) ||
         (method === 'register' && account) || (method === 'login' && account?.id !== pending.accountId)) return timeout();
+
+    if (method === 'delete') {
+      if (!account || account.id !== pending.accountId || account.descopeId !== user.userId) return timeout();
+      // Keep order records for business/legal purposes, but sever the customer's account link.
+      db.orders = db.orders.map(order => {
+        if (order.customerId !== account.id) return order;
+        const { customerId, ...anonymized } = order;
+        return anonymized;
+      });
+      db.customerSessions = db.customerSessions.filter(session => session.customerId !== account.id);
+      db.customers = db.customers.filter(item => item.id !== account.id);
+      db.pendingLogins = db.pendingLogins.filter(item => item.email !== email);
+      return reply(200, { deleted: true }, [cookie('customer', '', 0), cookie('challenge', '', 0)]);
+    }
 
     const isNew = !account;
     if (isNew) {
