@@ -144,9 +144,8 @@ dialog:not(.checkout-modal):not(.account-modal){background:#fff;color:#17191f}
 .festive-track span{display:flex;align-items:center;gap:16px;padding:15px 30px;white-space:nowrap;font:800 clamp(17px,2vw,22px) 'Barlow Condensed',sans-serif;letter-spacing:1.4px}
 .festive-track i{font-style:normal;color:#ffe6a3}
 @keyframes festive-scroll{to{transform:translateX(-50%)}}
-.theme-toggle{margin-left:0;padding:10px 13px;background:#fff;color:#252832;border-color:#dfe1e8}
 @media(prefers-reduced-motion:reduce){.festive-track{animation:none}.loader-ring{animation-duration:2s}html{scroll-behavior:auto}}
-@media(max-width:700px){.theme-toggle{width:100%}.festive-track span{padding:13px 20px}}
+@media(max-width:700px){.festive-track span{padding:13px 20px}}
 
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
@@ -284,7 +283,7 @@ $('checkout').addEventListener('click',e=>{if(e.target===$('checkout'))$('checko
 function updateCustomerButton(){$('mine').textContent=currentCustomer?'Minha conta':'Entrar / Meus pedidos'}
 function setAuthMode(mode){authMode=mode;document.querySelectorAll('[data-auth-mode]').forEach(b=>b.classList.toggle('on',b.dataset.authMode===mode));$('account-title').textContent=mode==='register'?'Crie sua conta':'Entre na sua conta';$('account-subtitle').textContent=mode==='register'?'Cadastre seu e-mail para guardar e acompanhar suas compras.':'Entre para consultar seus pedidos ou continuar a compra.';$('account-submit').textContent=mode==='register'?'Criar conta':'Entrar';$('account-password').autocomplete=mode==='register'?'new-password':'current-password';$('account-error').textContent=''}
 async function refreshCustomer(){try{const r=await fetch('/api/me'),d=await r.json();currentCustomer=r.ok?d.user:null;if(currentCustomer)paintCustomerData(d.data)}catch{currentCustomer=null}updateCustomerButton()}\nfunction paintCustomerData(data){if(!data)return;const box=$('customer-data');box.replaceChildren();for(const [label,value] of [['E-mail',data.email],['Conta criada',new Date(data.createdAt).toLocaleString('pt-BR')],['Pedidos vinculados',String(data.ordersCount)]]){const row=el('div');row.append(el('strong',{textContent:label+': '}),document.createTextNode(value));box.append(row)}}
-function openAccount(message=''){if(currentCustomer){location.href='/meus-pedidos';return}if(currentCustomer){$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;renderCustomerOrders()}else{$('account-auth').hidden=false;$('account-profile').hidden=true;setAuthMode('login');$('account-error').textContent=message}if(!$('account').open)$('account').showModal()}
+function openAccount(message=''){if(currentCustomer){$('account-auth').hidden=true;$('account-profile').hidden=false;$('account-user-email').textContent=currentCustomer.email;renderCustomerOrders()}else{$('account-auth').hidden=false;$('account-profile').hidden=true;setAuthMode('login');$('account-error').textContent=message}if(!$('account').open)$('account').showModal()}
 async function renderCustomerOrders(){
  const container=$('orders-list');container.replaceChildren(el('div',{className:'orders-empty',textContent:'Carregando seus pedidos…'}));
  try{
@@ -345,5 +344,5 @@ fetch('/api/products').then(r=>r.json()).then(ps=>{all=ps.map(p=>({...p,shots:p.
 const loader=$('page-loader');const hideLoader=()=>loader?.classList.add('done');
 window.addEventListener('load',()=>setTimeout(hideLoader,3500),{once:true});
 setTimeout(hideLoader,5000);
-$('theme-toggle').onclick=()=>{const light=document.body.classList.toggle('theme-dark');$('theme-toggle').textContent=light?'🌙 Tema escuro':'☀️ Tema claro';document.documentElement.dataset.theme=light?'dark':'light'};
+
 </script></html>
