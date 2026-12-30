@@ -621,7 +621,12 @@ async function status(o,line){
   return s.status;
 }
 async function buy(p){
-  if(p.affiliateUrl){post('/api/event',{id:p.id,type:'click'});window.open(p.affiliateUrl,'_blank','noopener,noreferrer');return}
+  if(p.hasAffiliate){
+    if(!currentCustomer){pendingProduct=p;remember('kz_buy',p.id);openAccount('Entre ou crie uma conta para acessar esta oferta.');return}
+    post('/api/event',{id:p.id,type:'click'});
+    location.href='/api/affiliate?id='+encodeURIComponent(p.id);
+    return;
+  }
   if(catalogOnly)return openProduct(p);
   if(!currentCustomer){pendingProduct=p;openAccount('Entre ou crie uma conta para concluir sua compra.');return}
   const button=document.activeElement;
@@ -732,7 +737,7 @@ $('mine').onclick=async()=>{if(!currentCustomer&&recall('kz_code')&&await resume
 
 function title(node,p){node.replaceChildren();p.title.split(' ').forEach((t,i)=>node.append(i?' ':'',el('span',{textContent:t,style:'color:'+((p.colors||{})[i]||(t===p.word?p.wordColor:''))})))}
 function openProduct(p){const v=$('pv-vid');v.hidden=!p.video;$('pv-img').hidden=p.video;$('pv-img').src=p.shots[0];if(p.video){v.poster=p.shots[0];v.src='/api/video?id='+encodeURIComponent(p.id)}
-  title($('pv-title'),p);$('pv-desc').textContent=p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').textContent=p.affiliateUrl?'Acessar oferta':'Comprar agora';$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}
+  title($('pv-title'),p);$('pv-desc').textContent=p.desc||'';$('pv-price').textContent=brl(p.price);$('pv-buy').textContent=p.hasAffiliate?'Acessar oferta':'Comprar agora';$('pv-buy').onclick=()=>{$('prodv').close();buy(p)};$('prodv').showModal();$('prodv').scrollTop=0}
 $('pv-close').onclick=()=>$('prodv').close();$('pv-orders').onclick=()=>{$('prodv').close();$('mine').click()};
 $('prodv').onclose=()=>{const v=$('pv-vid');v.pause();v.removeAttribute('src');v.load()};$('pv-vid').oncontextmenu=e=>e.preventDefault();
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){post('/api/event',{id:e.target.dataset.id,type:'view'});seen.unobserve(e.target)}}),{threshold:.5});
@@ -740,7 +745,7 @@ function render(){
   const term=$('q').value.toLowerCase();let ps=all.filter(p=>p.title.toLowerCase().includes(term));
   if(tab==='fav')ps=ps.filter(p=>favs.includes(p.id));if(tab==='top')ps=ps.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold);
   $('grid').replaceChildren(...ps.map(p=>{
-    const card=el('article'),media=el('div',{className:'media'}),bar=el('i'),heart=el('button',{textContent:favs.includes(p.id)?'♥':'♡',ariaLabel:'Favoritar'}),info=el('div',{className:'info'}),h=el('h3'),b=el('button',{textContent:p.affiliateUrl?'Acessar oferta':catalogOnly?'Ver detalhes':'Comprar agora'});
+    const card=el('article'),media=el('div',{className:'media'}),bar=el('i'),heart=el('button',{textContent:favs.includes(p.id)?'♥':'♡',ariaLabel:'Favoritar'}),info=el('div',{className:'info'}),h=el('h3'),b=el('button',{textContent:p.hasAffiliate?'Acessar oferta':catalogOnly?'Ver detalhes':'Comprar agora'});
     card.dataset.id=p.id;Object.assign(card.style,{color:p.text,background:p.bg,borderColor:p.border,borderBottomColor:p.bar});
     let t,i=0;const draw=()=>{media.style.backgroundImage='url('+p.shots[i]+')';bar.style.width=t?(i+1)/p.shots.length*100+'%':0};
     const play=()=>{if(!t){t=setInterval(()=>{i=(i+1)%p.shots.length;draw()},550);draw()}},stop=()=>{clearInterval(t);t=i=0;draw()};
