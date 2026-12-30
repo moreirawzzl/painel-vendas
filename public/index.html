@@ -231,7 +231,7 @@ html[data-theme="light"] .theme-toggle-icon{transform:rotate(180deg)}
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
-<header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar para o tema claro" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span><span class="theme-label" id="theme-label">Escuro</span></button><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
+<header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar para o tema claro" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span><span class="theme-label" id="theme-label">Modo claro</span></button><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
 <div id="hero"><div class="w"><h1 id="htitle">Carregando</h1><div id="hprice"></div><div><button id="hbuy">Comprar agora</button> <a class="btn ghost" href="#produtos">Ver todas as prévias</a></div><div id="dots"></div></div></div>
 <div class="festive-marquee" aria-label="Mensagens de Natal em movimento"><div class="festive-track" aria-hidden="true"><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span></div></div>
 <section class="holiday-carousel" aria-label="Mensagens especiais de Natal">
@@ -298,8 +298,8 @@ function applyTheme(theme){
     const light=next==='light';
     toggle.setAttribute('aria-pressed',String(light));
     toggle.setAttribute('aria-label',light?'Alternar para o tema escuro':'Alternar para o tema claro');
-    $('theme-label').textContent=light?'Claro':'Escuro';
-    toggle.querySelector('.theme-toggle-icon').textContent=light?'☀':'☾';
+    $('theme-label').textContent=light?'Modo escuro':'Modo claro';
+    toggle.querySelector('.theme-toggle-icon').textContent=light?'☾':'☀';
   }
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.content=next==='light'?'#f5f7f5':'#050608';
