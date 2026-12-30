@@ -344,6 +344,21 @@ html[data-theme="light"] .mods-intro-cta p{color:#606873}
 html.catalog #mine,html.catalog .perks,html.catalog #pv-orders,html.catalog #pv-buy,html.catalog [data-f="top"],html.catalog nav a:not(:first-child),html.catalog #como,html.catalog #duvidas{display:none!important}
 html.catalog .top{font-weight:600}
 
+@media(max-width:700px){
+ header{position:relative}
+ header .w{display:grid;grid-template-columns:1fr auto;gap:10px;min-height:0;padding-top:12px;padding-bottom:8px}
+ header .logo{font-size:27px}
+ header #q{grid-column:1/-1;order:2;margin:0;width:100%}
+ header nav{display:flex;grid-column:1/-1;order:3;gap:8px;overflow-x:auto;scrollbar-width:none}
+ header nav a{flex:none;padding:8px 14px;border:1px solid var(--line);border-radius:20px;font-size:13px}
+ header nav a[hidden]{display:none}
+ #admin-access{border-color:var(--red)}
+ #mine{padding:9px 12px;font-size:13px}
+ input,select{font-size:16px!important}
+ #mine,.info>button,.btn,#account-submit,#account-google,#account-code-submit{min-height:44px}
+ #grid{grid-template-columns:1fr;gap:16px}
+ .account-modal{max-height:calc(100dvh - 12px)}
+}
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
@@ -715,7 +730,7 @@ function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelector('.tabs .on').className='';b.className='on';tab=b.dataset.f;render()});
 $('q').oninput=render;
 
-fetch('/api/admin').then(r=>r.ok?r.json():null).then(data=>{if(data?.me==='dono')$('admin-access').hidden=false}).catch(()=>{});
+fetch('/api/admin').then(r=>r.ok?r.json():null).then(data=>{if(data?.owner)$('admin-access').hidden=false}).catch(()=>{});
 config.then(cfg=>{if(!cfg.catalogOnly)return refreshCustomer()}).then(async()=>{
  if(catalogOnly)return;
  const hash=location.hash.slice(1),messages={entrar:'','erro-google':'Não foi possível entrar com o Google. Tente novamente.','aguarde-codigo':'Aguarde um minuto antes de pedir outro código.','acesso-indisponivel':'O acesso está indisponível no momento. Tente mais tarde.'};
