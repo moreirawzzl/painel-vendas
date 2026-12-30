@@ -4,9 +4,10 @@ Loja e painel administrativo em Node.js, com armazenamento persistente local em 
 
 ## Executar localmente
 
-Requer Node.js 18 ou superior.
+Requer Node.js 22.12 ou superior.
 
 ```bash
+npm install
 npm start
 ```
 
@@ -17,7 +18,11 @@ Na primeira inicialização, o terminal mostra o usuário `dono` e uma senha ale
 
 ## Conta do cliente e pedidos
 
-O cliente precisa criar uma conta ou entrar com e-mail e senha antes de comprar. A senha é armazenada como hash com scrypt; o site não grava a senha em texto puro.
+O cliente entra com e-mail e senha ou com o Google. Nos dois casos, a sessão só é criada depois que ele digita o código de 6 números enviado ao seu e-mail. A senha é armazenada como hash com scrypt; o site não grava a senha em texto puro.
+
+O envio do código e o login Google usam o [Descope](https://www.descope.com). Defina `DESCOPE_PROJECT_ID` (e `NEXT_PUBLIC_DESCOPE_BASE_URL`, se não for o endereço padrão). No painel do Descope, em Authentication Methods, ative **OTP** e **Social Login (OAuth) > Google**. O retorno do Google é `/api/customer/google/callback`. Sem essa configuração, a loja abre, mas ninguém consegue entrar ou criar conta.
+
+Limites: 5 erros por código, 1 minuto entre envios e 5 envios por e-mail a cada 15 minutos. A lógica fica em `customer-auth.mjs`; rode os testes com `npm test`.
 
 A área **Entrar / Meus pedidos** mostra o histórico associado à conta, com código, data, valor, status, chave Pix e entrega quando aprovada. Os pedidos não ficam mais no armazenamento do navegador.
 
@@ -33,7 +38,8 @@ O suporte normal da loja continua no número de atendimento configurado separada
 
 1. Importe o repositório na Vercel (preset "Other").
 2. Crie um Redis (Upstash) em Storage e conecte ao projeto, o que define `KV_REST_API_URL` e `KV_REST_API_TOKEN`.
-3. Defina `ADMIN_PASSWORD` (senha do usuário `dono`, longa) e, para o login Google, `GOOGLE_CLIENT_ID`. No Google Cloud, adicione o endereço do site em "Origens JavaScript autorizadas".
+3. Defina `ADMIN_PASSWORD` (senha do usuário `dono`, longa) e, para o login Google da equipe no painel, `GOOGLE_CLIENT_ID`. No Google Cloud, adicione o endereço do site em "Origens JavaScript autorizadas".
+4. Conecte o Descope ao projeto e ative os métodos citados em "Conta do cliente". Se usar domínio próprio, defina `SITE_ORIGIN` com o endereço oficial, por exemplo `https://sualoja.com`.
 
 O banco na Vercel começa vazio: o conteúdo de `data/db.json` não é copiado. Localmente continua `npm start`.
 

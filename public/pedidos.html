@@ -32,5 +32,12 @@ function render(){$('tabs').replaceChildren(...[['','Todos'],['pendente','Aguard
   const l=all.filter(o=>!tab||o.status===tab);$('list').replaceChildren(...(l.length?l.map(card):[el('p',{},'Nenhum pedido aqui. ',el('a',{className:'btn',href:'/',textContent:'Ver produtos'}))]))}
 async function load(){try{const r=await fetch('/api/my-orders');if(r.status===401)return location.replace('/#entrar');if(!r.ok)throw 0;all=(await r.json()).orders;$('sum').textContent=all.length+(all.length===1?' pedido':' pedidos')+' na sua conta';render()}catch{$('sum').textContent='Não foi possível carregar. Atualize a página.'}}
 $('out').onclick=async e=>{e.preventDefault();await fetch('/api/customer/logout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});location.href='/'};
-load();setInterval(()=>all.some(o=>o.status==='pendente')&&load(),15000);
+fetch('/api/config').then(r=>r.json()).then(({catalogOnly})=>{
+  if(catalogOnly){
+    $('out').hidden=true;
+    $('sum').textContent='Os pedidos ainda não estão disponíveis nesta demonstração.';
+    return;
+  }
+  load();setInterval(()=>all.some(o=>o.status==='pendente')&&load(),15000);
+});
 </script></html>
