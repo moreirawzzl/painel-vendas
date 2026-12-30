@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { customerAuth, customerForRequest, callbackPath, identity } from './customer-auth.mjs';
+import { customerAuth, customerForRequest, callbackPath, identity, originFor } from './customer-auth.mjs';
+import { paymentsReady, missingKeys, webhookPath, createCheckout, getPayment, findPayments, account, validSignature, applyPayment, inReview } from './payments.mjs';
 
 const DB = 'data/db.json', SUPPORT = '5511978912732', BOT_CONFIRM = '5511978986345', ORDER_TTL = 30 * 60 * 1000;
 const rnd = n => crypto.randomBytes(n).toString('hex');
@@ -115,7 +116,7 @@ const expirePendingOrders = () => {
   const now = Date.now();
   let changed = false;
   for (const order of db.orders) {
-    if (order.status === 'pendente' && now >= (order.expiresAt || order.at + ORDER_TTL)) {
+    if (order.status === 'pendente' && !inReview(order) && now >= (order.expiresAt || order.at + ORDER_TTL)) {
       order.status = 'expirado';
       order.expiredAt = now;
       changed = true;
@@ -148,7 +149,7 @@ const run = async (req, res) => {
     if (req.method === 'GET' && path === '/favicon.svg') return send(200, fs.readFileSync('public/favicon.svg'), 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
     if (req.method === 'GET' && ['/', '/admin', '/loja', '/meus-pedidos'].includes(path))
       return send(200, fs.readFileSync('public/' + ({ '/': 'index', '/admin': 'admin', '/loja': 'index', '/meus-pedidos': 'pedidos' })[path] + '.html'), 'text/html');
-    if (limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
+    if (!req.payment && limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
     // Until the store has persistent storage, serve only the built-in catalogue.
     if (catalogOnly) {
       if (req.method === 'GET') {
@@ -163,6 +164,7 @@ const run = async (req, res) => {
     }
     dirty = false;
     await load();
+    if (req.payment) { if (applyPayment(db, req.payment)) save(); return await send(200, {}); }
     expirePendingOrders();
     if (req.method === 'GET' && path === '/api/products') return send(200, db.products.map(pub));
     if (req.method === 'GET' && path === '/api/order') {
@@ -180,12 +182,13 @@ const run = async (req, res) => {
       if (!customer) return send(401, { error: 'Entre na sua conta para ver seus pedidos.' });
       const orders = db.orders.filter(o => o.customerId === customer.id).sort((a,b) => b.at-a.at).map(o => ({
         code: o.code, title: o.title, price: o.price, status: o.status, at: o.at, paidAt: o.paidAt || null,
-        expiresAt: o.expiresAt || o.at + ORDER_TTL, pixKey: o.status === 'pendente' && (o.pixKey || db.pix) !== 'CONFIGURE-SUA-CHAVE-PIX' ? (o.pixKey || db.pix) : null,
+        expiresAt: o.expiresAt || o.at + ORDER_TTL, method: o.mp ? 'mercadopago' : 'pix', payUrl: o.status === 'pendente' && !inReview(o) ? o.mp?.url || null : null, review: o.status === 'pendente' && inReview(o),
+        pixKey: !o.mp && o.status === 'pendente' && (o.pixKey || db.pix) !== 'CONFIGURE-SUA-CHAVE-PIX' ? (o.pixKey || db.pix) : null,
         delivery: o.status === 'pago' ? (o.delivery || db.products.find(p => p.id === o.product)?.delivery || null) : null
       }));
       return send(200, { orders });
     }
-    if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null, customerAuth: !!identity, homeSlides: cleanHomeSlides(db.homeSlides) });
+    if (req.method === 'GET' && path === '/api/config') return send(200, { google: process.env.GOOGLE_CLIENT_ID || null, customerAuth: !!identity, payments: paymentsReady ? 'mercadopago' : 'pix', homeSlides: cleanHomeSlides(db.homeSlides) });
     if (path.startsWith('/api/customer/')) {
       const json = req.headers['content-type']?.startsWith('application/json');
       if (req.method === 'POST' && !json) return send(415, { error: 'Formato inválido.' });
@@ -195,7 +198,7 @@ const run = async (req, res) => {
     }
     if (req.method === 'GET' && path === '/api/admin') {
       if (!logged) return send(401, { error: 'Entre' });
-      return send(200, { stats: stats(), products: db.products, homeSlides: cleanHomeSlides(db.homeSlides), orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, events: Object.keys(db.events), me: admin.user, owner: isOwner(admin.user), team: db.admins.map(a => ({ user: a.user, ok: !!a.ok, owner: isOwner(a.user) })) });
+      return send(200, { stats: stats(), products: db.products, homeSlides: cleanHomeSlides(db.homeSlides), orders: db.orders.map(({ token, ...o }) => o).reverse(), pix: db.pix, mercadoPago: { ready: paymentsReady, missing: missingKeys, webhook: (originFor(req) || '') + webhookPath }, events: Object.keys(db.events), me: admin.user, owner: isOwner(admin.user), team: db.admins.map(a => ({ user: a.user, ok: !!a.ok, owner: isOwner(a.user) })) });
     }
     if (req.method === 'POST' && path === '/api/video') {
       const p = logged && db.products.find(x => x.id === url.searchParams.get('id'));
@@ -220,10 +223,30 @@ const run = async (req, res) => {
       if (limit(ip + 'buy', 5, 6e5)) return send(429, { error: 'Aguarde alguns minutos' });
       const p = db.products.find(p => p.id === b.id);
       if (!p) return send(404, { error: 'Produto não existe' });
+      if (paymentsReady && p.demo) return send(409, { error: 'Este item é só um exemplo e não está à venda.' });
       const code = 'KZ-' + rnd(4).toUpperCase(), token = rnd(16);
       const at = Date.now();
-      db.orders.push({ code, token, customerId: customer.id, product: p.id, title: p.title, price: p.price, pixKey: db.pix, status: 'pendente', at, expiresAt: at + ORDER_TTL }); save();
+      const order = { code, token, customerId: customer.id, product: p.id, title: p.title, price: p.price, status: 'pendente', at, expiresAt: at + ORDER_TTL };
+      if (paymentsReady) {
+        try { order.mp = await createCheckout(order, originFor(req)); }
+        catch (e) { console.error('Mercado Pago (criar pagamento):', e.message); return send(502, { error: 'O pagamento está indisponível agora. Tente novamente em instantes.' }); }
+        db.orders.push(order); save();
+        return send(200, { code, token, price: p.price, payUrl: order.mp.url, support: SUPPORT, expiresAt: order.expiresAt });
+      }
+      db.orders.push({ ...order, pixKey: db.pix }); save();
       return send(200, { code, token, price: p.price, pix: db.pix, support: SUPPORT, botNumber: BOT_CONFIRM, expiresAt: at + ORDER_TTL });
+    }
+    // "Já paguei" e volta do Mercado Pago: consulta direto na API, caso o aviso automático atrase.
+    if (path === '/api/payment/check') {
+      if (!customer) return send(401, { error: 'Entre na sua conta para ver seus pedidos.' });
+      const o = db.orders.find(o => o.code === b.code && o.customerId === customer.id);
+      if (!o?.mp || !paymentsReady) return send(404, { error: 'Pedido não encontrado' });
+      if (['pendente', 'expirado'].includes(o.status)) {
+        if (limit(customer.id + 'check', 10, 6e4)) return send(429, { error: 'Aguarde um minuto e tente de novo.' });
+        try { for (const payment of await findPayments(o.code)) if (applyPayment(db, payment)) save(); }
+        catch (e) { console.error('Mercado Pago (consultar):', e.message); return send(502, { error: 'Não foi possível consultar o pagamento agora.' }); }
+      }
+      return send(200, { status: o.status, review: o.status === 'pendente' && inReview(o) });
     }
     if (path === '/api/login' || path === '/api/google') {
       if (limit(ip + 'login', 10, 3e5)) return send(429, { error: 'Muitas tentativas. Aguarde 5 minutos.' });
@@ -259,6 +282,12 @@ const run = async (req, res) => {
       db.admins = db.admins.filter(a => a.user !== email);
       if (!b.remove) db.admins.push({ user: email, totp: secret() });
       save(); return send(200, {});
+    }
+    if (path === '/api/payment/test') {
+      if (!isOwner(admin.user)) return send(403, { error: 'Só o dono testa a conexão' });
+      if (!paymentsReady) return send(400, { error: 'Falta configurar: ' + missingKeys.join(', ') });
+      try { const a = await account(); return send(200, { name: String(a?.nickname || a?.id || '') }); }
+      catch { return send(502, { error: 'O Mercado Pago recusou a chave ou não respondeu. Confira o MP_ACCESS_TOKEN.' }); }
     }
     if (path === '/api/pix' && !isOwner(admin.user)) return send(403, { error: 'Só o dono altera a chave Pix' });
     if (['/api/confirm', '/api/pix', '/api/product/delete'].includes(path) && !okTotp(db.admins.find(a => a.user === admin.user), b.otp)) return send(401, { error: 'Código 2FA incorreto ou já usado' });
@@ -337,6 +366,15 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && url.pathname !== '/api/video' && req.headers['content-type']?.startsWith('application/json')) {
     try { req.parsed = await body(req, BIG.includes(url.pathname) ? 6e6 : 16e3); }
     catch { if (!res.destroyed) { res.writeHead(400); res.end(); } return; }
+  }
+  // Aviso do Mercado Pago: confere a assinatura e lê o pagamento na API antes de travar o banco.
+  if (url.pathname === webhookPath) {
+    const id = url.searchParams.get('data.id') || '', done = code => { res.writeHead(code); res.end(); };
+    if (req.method !== 'POST' || !paymentsReady) return done(404);
+    if (!validSignature(req, id)) return done(401);
+    if ((url.searchParams.get('type') || req.parsed?.type) !== 'payment' || !/^\d{1,30}$/.test(id)) return done(200);
+    try { req.payment = await getPayment(id); } catch (e) { console.error('Mercado Pago (aviso):', e.message); return done(502); }
+    if (!req.payment) return done(200);
   }
   if (req.method === 'GET' && url.pathname === '/api/video') return video(req, res, url).catch(() => { if (!res.headersSent) res.writeHead(404); res.end(); });
   return queue = queue.then(async () => {

@@ -28,6 +28,19 @@ A área **Entrar / Meus pedidos** mostra o histórico associado à conta, com c�
 
 As contas, sessões e pedidos são gravados em `data/db.json`. Para acessar a mesma conta em outro aparelho, os aparelhos precisam acessar a mesma instalação/servidor. Mantenha a pasta `data/` em armazenamento persistente e faça backup privado. Se apagar essa pasta, perderá as contas e os pedidos desse servidor.
 
+## Pagamento com Mercado Pago
+
+Sem chaves, a loja usa o Pix manual (comprovante no WhatsApp). Com as duas chaves abaixo no servidor, as compras novas passam para o Mercado Pago (Pix e cartão) e a entrega é liberada automaticamente.
+
+1. Em [Suas integrações](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação para Checkout Pro e copie o **Access Token de produção**.
+2. Na mesma aplicação, abra Webhooks > Configurar notificações > Modo produtivo. Cole o endereço mostrado no painel da loja, em Pagamentos (`https://SEU-SITE/api/mercadopago/webhook`), marque o evento **Pagamentos**, salve e copie a **assinatura secreta**.
+3. Na Vercel, em Settings > Environment Variables (Production), crie `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET`, marcando as duas como sensíveis, e publique de novo.
+4. No painel da loja, em Pagamentos, clique em **Testar conexão**. Depois faça uma compra real de valor baixo e devolva o dinheiro pelo Mercado Pago.
+
+Nunca coloque as chaves no código nem as envie por mensagem.
+
+Como funciona (`payments.mjs`): o preço vem sempre do servidor; o aviso do Mercado Pago só vale com assinatura correta, e o pagamento é lido na API antes de liberar a entrega. O botão "Já paguei" consulta a API se o aviso atrasar. Pagamento com valor diferente ou em duplicidade aparece com ⚠ no histórico do painel. Estorno total ou contestação retira a entrega de Meus pedidos; estorno parcial não. Produtos de exemplo não podem ser comprados com o Mercado Pago ligado.
+
 ## WhatsApp
 
 O número do bot é usado somente para a confirmação de comprovante, com a mensagem `.confirmar CÓDIGO`.

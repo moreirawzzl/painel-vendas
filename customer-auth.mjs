@@ -41,7 +41,7 @@ const redirect = (hash, cookies = []) => ({
   ...reply(303, {}, [...cookies, cookie('oauth', '', 0, 'Lax')]), location: '/#' + hash
 });
 
-function originFor(req) {
+export function originFor(req) {
   const site = process.env.SITE_ORIGIN || (process.env.VERCEL_PROJECT_PRODUCTION_URL && 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL);
   if (site) return new URL(site).origin;
   const host = req.headers.host || '';
