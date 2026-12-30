@@ -754,7 +754,7 @@ function render(){
     title(h,p);b.onclick=()=>buy(p);media.append(heart,bar);info.append(h,el('div',{className:'price',textContent:brl(p.price)}),b);card.append(media,info);if(!catalogOnly)seen.observe(card);return card}));
   if(!ps.length)$('grid').append(el('p',{textContent:tab==='fav'?'Toque no coração de um produto para guardar aqui.':tab==='top'?'Ainda não há vendas confirmadas.':'Nenhum produto encontrado.'}));
 }
-function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return;$('hero').style.backgroundImage='url('+p.shots[frame%p.shots.length]+')';title($('htitle'),p);$('hprice').textContent=brl(p.price);$('hbuy').textContent=p.affiliateUrl?'Acessar oferta':'Comprar agora';$('hbuy').onclick=()=>buy(p);
+function hero(){const list=all.slice(0,4),p=list[slide%list.length];if(!p)return;$('hero').style.backgroundImage='url('+p.shots[frame%p.shots.length]+')';title($('htitle'),p);$('hprice').textContent=brl(p.price);$('hbuy').textContent=p.hasAffiliate?'Acessar oferta':'Comprar agora';$('hbuy').onclick=()=>buy(p);
   $('dots').replaceChildren(...list.map((x,i)=>{const d=el('button',{className:i===slide%list.length?'on':'',ariaLabel:x.title});d.onclick=()=>{slide=i;frame=0;hero()};return d}))}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelector('.tabs .on').className='';b.className='on';tab=b.dataset.f;render()});
 $('q').oninput=render;
