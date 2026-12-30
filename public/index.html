@@ -43,6 +43,7 @@ dialog{background:var(--s);color:#fff;border:1px solid var(--red);border-radius:
 .cl section{background:#131316;border:1px solid #29292e;border-radius:16px;padding:18px}.cl h2,.cl h3{font-family:Barlow,sans-serif;font-size:17px}.cl h2{font-size:24px}.cl p{color:#a1a1aa}
 .bar-t{height:5px;border-radius:5px;background:#29292e}.bar-t i{display:block;height:100%;width:100%;border-radius:5px;background:var(--red)}
 .checkout-key{margin:12px 0;overflow-wrap:anywhere}.cl .wide{width:100%;background:none;border-color:#34343a;border-radius:10px;text-align:center}
+#checkout [hidden]{display:none!important}.cl #ck-pay{display:block;background:var(--red);border-color:var(--red);margin:12px 0;text-align:center;border-radius:10px;color:#fff}
 .row-t{display:flex;justify-content:space-between;gap:10px;margin:12px 0}
 .checkout-timeline-item{display:flex;gap:10px;margin-top:14px;color:#a1a1aa}.checkout-timeline-item small{display:none}.checkout-timeline-dot{width:14px;height:14px;margin-top:3px;border-radius:50%;border:1px solid #55555d}.done{color:#fff}.done .checkout-timeline-dot{background:#22c55e;border-color:#22c55e}
 #prodv .cc{max-width:980px}.cl .pvm{position:relative;padding:0;overflow:hidden}.pvm video,.pvm img{display:block;width:100%;aspect-ratio:16/9;background:#000;object-fit:contain}.pvm span{position:absolute;top:12px;right:14px;opacity:.35;pointer-events:none;font:800 20px 'Barlow Condensed'}#pv-title{font-size:30px}#pv-desc{white-space:pre-line;line-height:1.6}#pv-buy{width:100%;border-radius:10px}article{cursor:pointer}
@@ -389,21 +390,21 @@ html.catalog .top{font-weight:600}
  <div class="home-showcase-dots" id="home-slide-dots" aria-label="Escolher destaque"></div>
 </section>
 <main class="w"><section id="produtos"><div class="bar"><h2>Escolha o seu</h2><div class="tabs"><button data-f="all" class="on">Todos</button><button data-f="top">Mais vendidos</button><button data-f="fav">Favoritos</button></div></div><div id="grid" aria-live="polite"></div></section>
-<section id="como"><h2>Como funciona</h2><div class="steps"><div><h3>1. Escolha</h3>Veja a prévia e clique em comprar.</div><div><h3>2. Pague</h3>Faça o Pix e envie o comprovante no WhatsApp.</div><div><h3>3. Receba</h3>Após a conferência, a entrega aparece em Meus pedidos.</div></div></section>
+<section id="como"><h2>Como funciona</h2><div class="steps"><div><h3>1. Escolha</h3>Veja a prévia e clique em comprar.</div><div><h3>2. Pague</h3><span id="how-pay">Faça o Pix e envie o comprovante no WhatsApp.</span></div><div><h3>3. Receba</h3><span id="how-get">Após a conferência, a entrega aparece em Meus pedidos.</span></div></div></section>
 <section id="duvidas"><h2>Dúvidas</h2><details><summary>Quando recebo?</summary>Assim que o pagamento for conferido.</details><details><summary>Posso pedir reembolso?</summary>Compras online têm direito de arrependimento em 7 dias. Fale com o suporte.</details><details><summary>Fechei a janela, e agora?</summary>Abra Meus pedidos neste mesmo navegador.</details></section></main>
 <footer><div class="w"><div class="logo">KZ<b style="color:var(--red)">CHEATS</b></div><p><a href="https://wa.me/5511978912732" target="_blank" rel="noopener">Suporte: (11) 97891-2732</a></p><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Alternar para o tema claro" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-track" aria-hidden="true"><span class="theme-toggle-thumb"></span></span><span class="theme-label" id="theme-label">Modo claro</span></button></div></footer>
 <dialog id="box"><div id="msg"></div><form method="dialog"><button class="ghost">Fechar</button></form></dialog>
 <dialog id="checkout" class="checkout-modal" aria-labelledby="checkout-title">
 <div class="cn"><button type="button" id="ck-close">‹ Loja</button><b>KZ <span>CHEATS</span></b><button type="button" id="ck-my-orders">Minhas compras</button></div>
 <div class="cc"><div class="cp"><span>Conta</span><span>Verificação</span><span>Pagamento</span></div>
-<div class="cl"><div><section><h2 id="checkout-title">Falta pouco! Pague com Pix</h2><p>Pague em até <span id="ck-timer">30:00</span></p><div class="bar-t"><i id="ck-bar"></i></div><p id="ck-subtitle" hidden></p><span id="ck-pix-state" hidden></span><div id="ck-key" class="checkout-key"></div><button type="button" id="ck-copy" class="wide">Copiar chave Pix</button><span id="ck-warning" hidden></span><p id="ck-overall-status" aria-live="polite"></p></section>
-<section><h3>Depois de pagar</h3><p>Envie a foto do comprovante no WhatsApp. A entrega é liberada em Meus pedidos após a conferência.</p><a id="ck-whatsapp" class="btn wide" target="_blank" rel="noopener">Enviar comprovante</a></section></div>
+<div class="cl"><div><section><h2 id="checkout-title">Falta pouco! Pague com Pix</h2><p>Pague em até <span id="ck-timer">30:00</span></p><div class="bar-t"><i id="ck-bar"></i></div><p id="ck-subtitle" hidden></p><span id="ck-pix-state" hidden></span><a id="ck-pay" class="btn wide" hidden>Pagar com Mercado Pago</a><div id="ck-key" class="checkout-key"></div><button type="button" id="ck-copy" class="wide">Copiar chave Pix</button><span id="ck-warning" hidden></span><p id="ck-overall-status" aria-live="polite"></p></section>
+<section><h3>Depois de pagar</h3><p id="ck-after">Envie a foto do comprovante no WhatsApp. A entrega é liberada em Meus pedidos após a conferência.</p><a id="ck-whatsapp" class="btn wide" target="_blank" rel="noopener">Enviar comprovante</a><button type="button" id="ck-check" class="wide" hidden>Já paguei, verificar agora</button></section></div>
 <div><section><h3>Resumo do pedido</h3><div class="row-t">Item<span id="ck-product"></span></div><div class="row-t">Pedido<span id="ck-code"></span></div><hr style="border-color:#29292e"><div class="row-t"><b>Total</b><b id="ck-total"></b></div></section>
 <section><h3>Acompanhe</h3><div id="ck-status-order" class="checkout-timeline-item done"><span class="checkout-timeline-dot"></span><div>Pedido feito<small></small></div></div><div id="ck-status-payment" class="checkout-timeline-item "><span class="checkout-timeline-dot"></span><div>Pagamento confirmado<small></small></div></div><div id="ck-status-delivery" class="checkout-timeline-item "><span class="checkout-timeline-dot"></span><div>Entrega liberada<small></small></div></div></section></div></div></div></dialog>
 <dialog id="prodv" class="checkout-modal" aria-labelledby="pv-title">
 <div class="cn"><button type="button" id="pv-close">‹ Loja</button><b>KZ <span>CHEATS</span></b><button type="button" id="pv-orders">Minhas compras</button></div>
 <div class="cc"><div class="cl"><div><section class="pvm"><video id="pv-vid" controls playsinline preload="metadata" controlslist="nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video><img id="pv-img" alt=""><span>KZ CHEATS</span></section><section><h2 id="pv-title"></h2><p id="pv-desc"></p></section></div>
-<div><section><h3>Preço</h3><div class="price" id="pv-price"></div><button type="button" id="pv-buy">Comprar agora</button><p>Pagamento por Pix. A entrega aparece em Meus pedidos após a conferência.</p></section></div></div></div></dialog>
+<div><section><h3>Preço</h3><div class="price" id="pv-price"></div><button type="button" id="pv-buy">Comprar agora</button><p id="pv-note">Pagamento por Pix. A entrega aparece em Meus pedidos após a conferência.</p></section></div></div></div></dialog>
 <dialog id="account" class="account-modal" aria-labelledby="account-title">
  <div class="account-shell">
   <div class="account-nav"><div class="account-nav-title">KZ<span>CHEATS</span> <span style="color:#85858e;font:600 11px Barlow,sans-serif;letter-spacing:0;margin-left:7px">ÁREA DO CLIENTE</span></div><button id="account-close" class="account-close" type="button">Fechar ×</button></div>
@@ -577,6 +578,22 @@ let all=[],favs=load('kz_fav'),tab='all',poll,slide=0,frame=0,activeOrder=null,c
 function fake(name,k){const c=el('canvas',{width:640,height:360}),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,640,360);gr.addColorStop(0,'#000');gr.addColorStop(1,'#8b0000');g.fillStyle=gr;g.fillRect(0,0,640,360);
   g.strokeStyle='#e61c2b';for(let i=0;i<7;i++){g.lineWidth=8-i;g.beginPath();g.arc(460,180,30+i*30+k*6,k*.8+i,k*.8+i+4);g.stroke()}g.fillStyle='#fff';g.font='800 40px sans-serif';g.fillText(name,28,325);return c.toDataURL('image/jpeg',.8)}
 function show(box,text){$('msg').replaceChildren(el('h2',{textContent:box}),...text.map(t=>el('p',{textContent:t})));if(!$('box').open)$('box').showModal()}
+// Com o Mercado Pago ligado, o cliente paga lá e a confirmação é automática; sem ele, vale o Pix manual.
+config.then(cfg=>{if(cfg.payments!=='mercadopago')return;
+  $('how-pay').textContent='Pague com Pix ou cartão pelo Mercado Pago.';$('how-get').textContent='Pagamento aprovado, a entrega aparece em Meus pedidos.';
+  $('pv-note').textContent='Pix ou cartão pelo Mercado Pago. A entrega aparece em Meus pedidos após a aprovação.'});
+function setCheckoutMode(o){const mp=!!o.payUrl;
+  $('checkout-title').textContent=mp?'Falta pouco! Finalize o pagamento':'Falta pouco! Pague com Pix';
+  for(const id of ['ck-pay','ck-check'])$(id).hidden=!mp;for(const id of ['ck-key','ck-whatsapp'])$(id).hidden=mp;
+  $('ck-after').textContent=mp?'A confirmação é automática. Assim que o pagamento for aprovado, a entrega aparece em Meus pedidos.':'Envie a foto do comprovante no WhatsApp. A entrega é liberada em Meus pedidos após a conferência.';
+  if(!mp)return;
+  $('ck-copy').hidden=true;$('ck-warning').style.display='none';$('ck-pay').href=o.payUrl;
+  $('ck-check').disabled=false;$('ck-check').onclick=async()=>{const b=$('ck-check');b.disabled=true;b.textContent='Verificando…';let done=false;
+    try{const r=await post('/api/payment/check',{code:o.code}),d=await r.json();if(activeOrder?.code!==o.code)return;
+      if(r.ok){paintCheckoutStatus(d.status);done=d.status!=='pendente';if(!done)$('ck-overall-status').textContent=d.review?'O Mercado Pago está analisando o seu pagamento.':'Ainda não recebemos a confirmação. Aguarde alguns segundos e verifique de novo.'}
+      else $('ck-overall-status').textContent=d.error||'Não foi possível verificar agora.'}
+    catch{$('ck-overall-status').textContent='Falha de conexão. Tente novamente.'}
+    finally{b.disabled=done;b.textContent='Já paguei, verificar agora'}}}
 function paintCheckoutStatus(state){
   const paid=state==='pago',expired=state==='expirado';
   $('ck-status-order').className='checkout-timeline-item done';
@@ -587,6 +604,7 @@ function paintCheckoutStatus(state){
   $('ck-pix-state').textContent=paid?'Pagamento confirmado':expired?'Pedido expirado':$('ck-pix-state').dataset.original||'Aguardando pagamento';
   $('ck-overall-status').textContent=paid?'✓ Pagamento confirmado! Sua entrega foi liberada.':expired?'Este pedido expirou. Volte à loja e gere um novo pedido.':'Pedido criado. Aguardando confirmação do pagamento.';
   if(paid||expired){
+    $('ck-pay').hidden=true;if(paid)$('ck-check').hidden=true;
     $('ck-copy').disabled=true;
     $('ck-whatsapp').removeAttribute('href');
     $('ck-whatsapp').style.pointerEvents='none';
@@ -635,6 +653,7 @@ async function buy(p){
     $('ck-whatsapp').style.pointerEvents='';
     $('ck-whatsapp').style.opacity='';
     $('ck-whatsapp').href='https://wa.me/'+o.botNumber+'?text='+encodeURIComponent('.confirmar '+o.code);
+    setCheckoutMode(o);
     paintCheckoutStatus('pendente');
     clearInterval(poll);
     clearInterval(countdown);
@@ -678,11 +697,15 @@ async function renderCustomerOrders(){
   const orders=d.orders||[];$('orders-count').textContent=orders.length+' pedido'+(orders.length===1?'':'s');
   if(!orders.length){const empty=el('div',{className:'orders-empty'});empty.append(el('b',{textContent:'Você ainda não tem pedidos'}),el('span',{textContent:'Quando fizer sua primeira compra, ela aparecerá aqui.'}));const go=el('button',{className:'order-detail-toggle',textContent:'Ver produtos'});go.style.marginTop='13px';go.onclick=()=>{$('account').close();$('produtos').scrollIntoView({behavior:'smooth'})};empty.append(go);container.replaceChildren(empty);return}
   container.replaceChildren(...orders.map(order=>{
-   const card=el('article',{className:'order-card'}),top=el('div',{className:'order-card-top'}),code=el('span',{className:'order-code',textContent:'PEDIDO '+order.code}),labels={pendente:'Aguardando pagamento',pago:'Pagamento aprovado',expirado:'Expirado'},badge=el('span',{className:'order-status '+order.status,textContent:labels[order.status]||order.status});
+   const card=el('article',{className:'order-card'}),top=el('div',{className:'order-card-top'}),code=el('span',{className:'order-code',textContent:'PEDIDO '+order.code}),labels={pendente:'Aguardando pagamento',pago:'Pagamento aprovado',expirado:'Expirado',estornado:'Estornado'},badge=el('span',{className:'order-status '+order.status,textContent:labels[order.status]||order.status});
    top.append(code,badge);const name=el('h4',{textContent:order.title}),date=el('div',{className:'order-date',textContent:new Date(order.at).toLocaleString('pt-BR')});
    const bottom=el('div',{className:'order-card-bottom'}),total=el('div',{className:'order-total'});total.append(document.createTextNode('TOTAL'),el('strong',{textContent:brl(order.price)}));
    const toggle=el('button',{type:'button',className:'order-detail-toggle',textContent:'Ver detalhes'}),details=el('div',{className:'order-details'});details.hidden=true;toggle.onclick=()=>{details.hidden=!details.hidden;toggle.textContent=details.hidden?'Ver detalhes':'Ocultar detalhes'};
-   if(order.status==='pendente'){
+   if(order.status==='pendente'&&order.method==='mercadopago'){
+    details.append(el('p',{textContent:order.review?'O Mercado Pago está analisando o seu pagamento.':'Conclua o pagamento. A entrega é liberada automaticamente após a aprovação.'}));
+    const actions=el('div',{className:'order-action'});if(order.payUrl){const pay=el('a',{className:'primary',textContent:'Pagar com Mercado Pago'});pay.href=order.payUrl;actions.append(pay)}const see=el('a',{textContent:'Já paguei, verificar'});see.href='/meus-pedidos?pedido='+encodeURIComponent(order.code);actions.append(see);details.append(actions);
+   }else if(order.status==='estornado'){details.append(el('p',{textContent:'O pagamento deste pedido foi devolvido. Fale com o suporte se tiver dúvidas.'}));
+   }else if(order.status==='pendente'){
     details.append(el('p',{textContent:'Seu pedido está reservado. Faça o Pix e envie o comprovante para confirmar.'}));
     if(!order.pixKey)details.append(el('p',{textContent:'A chave Pix ainda não foi configurada pela loja. Fale com o suporte antes de pagar.'}));
     if(order.pixKey){details.append(el('strong',{textContent:'Chave Pix'}),el('div',{className:'order-pix-key',textContent:order.pixKey}));const copy=el('button',{textContent:'Copiar Pix'});copy.onclick=async()=>{try{await navigator.clipboard.writeText(order.pixKey);copy.textContent='Pix copiado ✓'}catch{copy.textContent='Não foi possível copiar'}};const confirm=el('a',{className:'primary',target:'_blank',rel:'noopener',textContent:'Enviar comprovante pelo WhatsApp'});confirm.href='https://wa.me/5511978986345?text='+encodeURIComponent('.confirmar '+order.code);const actions=el('div',{className:'order-action'});actions.append(copy,confirm);details.append(actions)}
@@ -741,7 +764,6 @@ config.then(cfg=>{if(!cfg.catalogOnly)return refreshCustomer()}).then(async()=>{
  else if(Object.hasOwn(messages,hash))openAccount(messages[hash]);
 });
 Promise.all([config,fetch('/api/products').then(r=>r.json())]).then(([,ps])=>{
- if(!catalogOnly&&ps.length&&ps.every(p=>p.demo))document.querySelector('.top').textContent='Produtos de demonstração · Não faça pagamentos reais';
  all=ps.map(p=>({...p,shots:p.frames.length?p.frames:[0,1,2,3,4,5].map(k=>fake(p.title,k))}));
  render();hero();hideLoader();
  setInterval(()=>{if(++frame%8===0)slide++;if(!$('box').open&&!$('checkout').open&&!$('prodv').open)hero()},700);
