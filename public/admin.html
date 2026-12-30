@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel KZ CHEATS</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#000;color:#fff;font:15px Barlow,system-ui}
 h1,h2,.num{font-family:'Barlow Condensed',Impact,sans-serif;margin:0 0 12px}h1{font-size:40px}
@@ -31,6 +31,17 @@ dialog{background:#12070a;color:#fff;border:1px solid #e61c2b;border-radius:10px
 .home-slide-preview-copy span{display:block;margin-top:8px;color:#e0e0e0;font-size:12px;line-height:1.5}
 @media(max-width:800px){#home-slide-form .row{flex-wrap:wrap}.home-slide-preview{min-height:190px}}
 
+@media(max-width:800px){
+ #app{display:block}
+ aside{position:sticky;top:0;z-index:5;padding:8px;scrollbar-width:none}
+ aside h2{display:none}
+ aside button{flex:none;white-space:nowrap;padding:10px 14px;border:1px solid #32141a;border-radius:20px}
+ main{padding:16px}h1{font-size:32px}input,select,textarea{font-size:16px}
+ .row{flex-wrap:wrap}.row>*{flex:1 1 120px}
+ .kpis{grid-template-columns:1fr 1fr;gap:8px}.box{padding:14px}.num{font-size:26px}#chart{height:150px}
+ #rows tr,#members tr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:12px;margin-bottom:10px;border:1px solid #32141a;border-radius:10px;background:#12070a}
+ #rows td,#members td{border:0;padding:2px 0;overflow-wrap:anywhere}
+}
 </style>
 <div id="auth"><div class="brand"><h1>KZ<br>CHEATS</h1><p>Painel da equipe. Acesso com verificação em duas etapas.</p></div>
 <div class="side"><form class="card" id="login"><h1>Entrar</h1>
@@ -83,7 +94,8 @@ async function load(){
   $('kpis').replaceChildren(...[['Última hora',brl(s.hour)],['Hoje',brl(s.day)],['Últimos 7 dias',brl(s.week)],['Este mês',brl(s.month)],['Equipe',s.team],['Views',n('view')],['Cliques',n('click')],['Pendentes',D.orders.filter(o=>o.status==='pendente').length]].map(([a,b])=>{const d=el('div',{className:'box',textContent:a});d.append(el('span',{className:'num',textContent:b}));return d}));
   const max=Math.max(1,...s.days);$('chart').replaceChildren(...s.days.map((v,i)=>el('i',{style:'height:'+v/max*100+'%',title:'Dia '+(i+1)+': '+brl(v)})));
   $('pick').replaceChildren(new Option('Novo anúncio',''),...D.products.map(p=>new Option(p.title,p.id)));$('pix').value=D.pix;
-  $('members').replaceChildren(...D.team.map(m=>{const tr=el('tr');tr.append(el('td',{textContent:m.user}),el('td',{textContent:m.ok?'2FA ativo':'aguardando primeiro acesso'}));const td=el('td');if(D.me==='dono'&&m.user!=='dono'){const b=el('button',{textContent:'Remover'});b.onclick=async()=>{if(await post('/api/team',{email:m.user,remove:true}))load()};td.append(b)}tr.append(td);return tr}));
+  $('members').replaceChildren(...D.team.map(m=>{const tr=el('tr');tr.append(el('td',{textContent:m.user}),el('td',{textContent:m.ok?'2FA ativo':'aguardando primeiro acesso'}));const td=el('td');if(D.owner&&!m.owner){const b=el('button',{textContent:'Remover'});b.onclick=async()=>{const otp=prompt('Código 2FA para remover '+m.user);if(otp&&await post('/api/team',{email:m.user,remove:true,otp}))load()};td.append(b)}tr.append(td);return tr}));
+  for(const v of ['pay','team'])document.querySelector('[data-v='+v+']').hidden=!D.owner;
   list();fill();fillHomeSlideEditor();
 }
 function fillHomeSlideEditor(){
@@ -150,9 +162,9 @@ function view(){const h=el('h2'),m=el('div');F.title.value.split(' ').forEach((t
 $('pick').onchange=fill;$('prod').oninput=e=>{if(e.target.id!=='pick')view()};
 $('video').onchange=async()=>{const v=el('video',{muted:true,src:URL.createObjectURL($('video').files[0])});await new Promise(r=>v.onloadeddata=r);const c=el('canvas',{width:480,height:270}),out=[];
   for(let i=0;i<8;i++){await new Promise(r=>{v.onseeked=r;v.currentTime=v.duration*(i+.5)/8});c.getContext('2d').drawImage(v,0,0,480,270);out.push(c.toDataURL('image/jpeg',.7))}frames=out;view()};
-$('prod').onsubmit=async e=>{e.preventDefault();const b={id:$('pick').value||'p'+Date.now().toString(36),video:F.link.value,frames,colors,price:Math.round(F.price.value*100)};for(const k of K)b[k]=F[k].value;if(await post('/api/product',b)){const f=$('video').files[0];if(f&&!F.link.value.startsWith('https://')){const r=await fetch('/api/video?id='+b.id,{method:'POST',headers:{'content-type':f.type},body:f});if(!r.ok)alert('O vídeo completo não subiu. Use um MP4; na Vercel, cole o link https.')}await load();alert('Anúncio salvo')}};
+$('prod').onsubmit=async e=>{e.preventDefault();const b={id:$('pick').value||'p'+Date.now().toString(36),video:F.link.value,frames,colors,price:Math.round(F.price.value*100)};for(const k of K)b[k]=F[k].value;const old=D.products.find(p=>p.id===b.id);if(b.delivery!==(old?old.delivery:'')){b.otp=prompt('A entrega mudou. Digite um código 2FA novo');if(!b.otp)return}if(await post('/api/product',b)){const f=$('video').files[0];if(f&&!F.link.value.startsWith('https://')){const r=await fetch('/api/video?id='+b.id,{method:'POST',headers:{'content-type':f.type},body:f});if(!r.ok)alert('O vídeo completo não subiu. Use um MP4; na Vercel, cole o link https.')}await load();alert('Anúncio salvo')}};
 $('del').onclick=async()=>{const otp=prompt('Excluir este produto? Digite o código 2FA para confirmar.');if(otp&&await post('/api/product/delete',{id:$('pick').value,otp})){await load();alert('Produto excluído')}};
-$('tf').onsubmit=async e=>{e.preventDefault();if(await post('/api/team',{email:$('email').value})){$('email').value='';load()}};
+$('tf').onsubmit=async e=>{e.preventDefault();const otp=prompt('Código 2FA para adicionar um admin');if(otp&&await post('/api/team',{email:$('email').value,otp})){$('email').value='';load()}};
 $('pixf').onsubmit=async e=>{e.preventDefault();const otp=prompt('Código 2FA para trocar a chave Pix');if(otp&&await post('/api/pix',{pix:$('pix').value,otp}))alert('Chave salva')};
 $('out').onclick=async()=>{await post('/api/logout',{});location.reload()};
 for(const b of document.querySelectorAll('aside [data-v]'))b.onclick=()=>{for(const x of document.querySelectorAll('aside [data-v]')){x.className=x===b?'on':'';$(x.dataset.v).hidden=x!==b}};
