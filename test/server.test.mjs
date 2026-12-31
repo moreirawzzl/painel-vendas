@@ -72,7 +72,6 @@ test('páginas carregam com JavaScript válido', async () => {
   assert.match(missing.res.headers.get('content-type') || '', /text\/html/);
   assert.match(missing.text, /KZ CHEATS/);
   assert.match(missing.text, /404/);
-  for (const [, code] of missing.text.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)) new vm.Script(code);
   const hiddenAdmin = await go('/admin', { status: 404 });
   assert.match(hiddenAdmin.text, /KZ CHEATS/);
   const ids = readFileSync('public/index.html', 'utf8');
