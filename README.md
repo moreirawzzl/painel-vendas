@@ -20,7 +20,7 @@ Entre no painel com uma conta Google previamente autorizada em `OWNER_EMAILS` ou
 
 O cliente entra com e-mail e senha ou com o Google. Nos dois casos, a sessão só é criada depois que ele digita o código de 6 números enviado ao seu e-mail. A senha é armazenada como hash com scrypt; o site não grava a senha em texto puro.
 
-O envio do código e o login Google usam o [Descope](https://www.descope.com). Defina `DESCOPE_PROJECT_ID` (e `NEXT_PUBLIC_DESCOPE_BASE_URL`, se não for o endereço padrão). No painel do Descope, em Authentication Methods, ative **OTP** e **Social Login (OAuth) > Google**. O retorno do Google é `/api/customer/google/callback`. Sem essa configuração, a loja abre, mas ninguém consegue entrar ou criar conta.
+O envio do código e o login Google usam o [Descope](https://www.descope.com). Defina `DESCOPE_PROJECT_ID` (e `NEXT_PUBLIC_DESCOPE_BASE_URL`, se não for o endereço padrão). No painel do Descope, em Authentication Methods, ative **OTP** e **Social Login (OAuth) > Google**. Em Project Settings, inclua o domínio público da loja em **Approved Domains**; o servidor envia como retorno `https://SEU-DOMINIO/api/customer/google/callback`. O domínio precisa ser autorizado para o Descope aceitar a inicialização do OAuth. Sem essas configurações, a loja abre, mas a autenticação Google não inicia.
 
 Limites: 5 erros por código, 1 minuto entre envios e 5 envios por e-mail a cada 15 minutos. A lógica fica em `customer-auth.mjs`; rode os testes com `npm test`.
 
