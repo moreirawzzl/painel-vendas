@@ -18,9 +18,15 @@
       return response.text();
     })
     .then(html => {
-      document.open();
-      document.write(html);
-      document.close();
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const next = document.importNode(parsed.documentElement, true);
+      document.replaceChild(next, document.documentElement);
+      for (const oldScript of [...document.querySelectorAll('script')]) {
+        const script = document.createElement('script');
+        for (const attr of oldScript.attributes) script.setAttribute(attr.name, attr.value);
+        script.textContent = oldScript.textContent;
+        oldScript.replaceWith(script);
+      }
     })
     .catch(() => {
       sessionStorage.removeItem(viewKey);
