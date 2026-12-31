@@ -131,6 +131,21 @@ test('retorno do Google é gravado e leva à tela do código', async () => {
   assert.equal((await go('/api/me')).json().user.email, 'bia@example.com');
 });
 
+test('interfaces da loja, painel e pedidos usam endereço limpo', () => {
+  const home = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const panel = readFileSync(new URL('../views/painel.html', import.meta.url), 'utf8');
+  const orders = readFileSync(new URL('../public/pedidos.html', import.meta.url), 'utf8');
+  assert.ok(home.includes("sessionStorage.getItem('kz:view')"));
+  assert.ok(home.includes("new DOMParser()"));
+  assert.ok(home.includes("href=\"/painel\""));
+  assert.ok(!home.includes("href=\"/admin\""));
+  assert.ok(panel.includes("sessionStorage.setItem('kz:view', 'painel')"));
+  assert.ok(panel.includes("history.replaceState"));
+  assert.ok(orders.includes("sessionStorage.setItem('kz:view', 'pedidos')"));
+  assert.ok(orders.includes("sessionStorage.getItem('kz:order')"));
+  assert.ok(orders.includes("history.replaceState"));
+});
+
 test('painel usa apenas Google autorizado, remove /admin e mantém TOTP nas ações sensíveis', async () => {
   const blocked = browser('10.0.0.4');
   await blocked('/admin', { status: 404 });
