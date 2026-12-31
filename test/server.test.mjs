@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 
 const values = new Map(), sent = [], servers = [];
@@ -32,8 +32,19 @@ const descope = await start(async (req, res) => {
   json(404, {});
 });
 Object.assign(process.env, { VERCEL: '1', KV_REST_API_URL: kv, KV_REST_API_TOKEN: 'test', ADMIN_PASSWORD: randomBytes(24).toString('base64url'),
+  GOOGLE_CLIENT_ID: 'kz-test-client.apps.googleusercontent.com', OWNER_EMAILS: 'gui9451aa@gmail.com',
   DESCOPE_PROJECT_ID: 'P2aaaaaaaaaaaaaaaaaaaaaaaaaaa', NEXT_PUBLIC_DESCOPE_BASE_URL: descope });
 delete process.env.SITE_ORIGIN; delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const nativeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  const url = new URL(typeof input === 'string' ? input : input.url);
+  if (url.origin === 'https://oauth2.googleapis.com') {
+    const email = url.searchParams.get('id_token') === 'not-allowed' ? 'bloqueado@gmail.com' : 'gui9451aa@gmail.com';
+    return new Response(JSON.stringify({ aud: process.env.GOOGLE_CLIENT_ID, email_verified: 'true', iss: 'https://accounts.google.com', exp: String(Math.floor(Date.now() / 1000) + 3600), sub: 'google-test-subject-123', email }),
+      { status: 200, headers: { 'content-type': 'application/json' } });
+  }
+  return nativeFetch(input, init);
+};
 const base = await start((await import('../api/index.mjs')).default);
 
 function browser(ip) {
@@ -55,7 +66,7 @@ function browser(ip) {
 
 test('páginas carregam com JavaScript válido', async () => {
   const go = browser('10.0.0.1');
-  for (const p of ['/', '/admin', '/meus-pedidos'])
+  for (const p of ['/', '/painel', '/meus-pedidos'])
     for (const [, code] of (await go(p)).text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(code);
   const ids = readFileSync('public/index.html', 'utf8');
   for (const [, id] of ids.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(ids.includes('id="' + id + '"'), id);
@@ -63,6 +74,10 @@ test('páginas carregam com JavaScript válido', async () => {
 
 test('cadastro, compra, saída e novo login', async () => {
   const go = browser('10.0.0.2'), credentials = { email: 'ana@example.com', password: randomBytes(20).toString('hex') };
+  values.set('kz:db', JSON.stringify({ secret: 'test-secret', pix: 'test-pix', orders: [], events: {},
+    admins: [{ user: 'dono', pass: 'LEGACY_ADMIN_FIXTURE', totp: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567' }],
+    products: [{ id: 'p1', title: 'Produto de exemplo', word: 'exemplo', price: 2990, delivery: 'Seu link aqui', frames: [],
+      text: '#ffffff', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }], homeSlides: [] }));
   await go('/api/customer/register', { body: credentials, status: 202 });
   assert.equal((await go('/api/customer/pending')).json().destination, 'a•••@example.com');
   assert.equal((await go('/api/me')).json().user, null);
@@ -79,6 +94,7 @@ test('cadastro, compra, saída e novo login', async () => {
   assert.equal((await go('/api/my-orders')).json().orders[0].code, order.code);
   const saved = values.get('kz:db');
   assert.ok(!saved.includes(credentials.password) && !saved.includes('SEGREDO-JWT') && !saved.includes(process.env.ADMIN_PASSWORD));
+  assert.ok(!saved.includes('LEGACY_ADMIN_FIXTURE'), 'legacy admin pass is removed and persisted');
   assert.ok(!values.has('kz:lock'));
 });
 
@@ -92,11 +108,33 @@ test('retorno do Google é gravado e leva à tela do código', async () => {
   assert.equal((await go('/api/me')).json().user.email, 'bia@example.com');
 });
 
-test('rotas antigas sem código não existem mais; painel continua com 2FA', async () => {
-  const go = browser('10.0.0.4');
-  await go('/api/customer/google', { body: { credential: 'x' }, status: 404 });
-  assert.equal((await go('/api/login', { body: { user: 'dono', pass: process.env.ADMIN_PASSWORD } })).json().need, 'setup');
-  await go('/api/admin', { status: 401 });
+test('painel usa apenas Google autorizado, remove /admin e mantém TOTP nas ações sensíveis', async () => {
+  const blocked = browser('10.0.0.4');
+  await blocked('/admin', { status: 404 });
+  await blocked('/admin.html', { status: 404 });
+  await blocked('/api/login', { body: { user: 'dono', pass: process.env.ADMIN_PASSWORD }, status: 404 });
+  await blocked('/api/google', { body: { credential: 'not-allowed' }, status: 401 });
+  await blocked('/api/admin', { status: 401 });
+
+  const go = browser('10.0.0.5');
+  const html = (await go('/painel')).text;
+  for (const [, code] of html.matchAll(new RegExp('<script[^>]*>([\\s\\S]*?)</script>', 'gi'))) new vm.Script(code);
+  await go('/api/google', { body: { credential: 'valid-google-token' } });
+  const panel = (await go('/api/admin')).json();
+  assert.equal(panel.me, 'gui9451aa@gmail.com');
+  assert.ok(panel.totpSetup?.secret, 'primeiro acesso recebe configuração do autenticador após o login Google');
+
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = [...panel.totpSetup.secret].map(c => alphabet.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2)));
+  const message = Buffer.alloc(8);
+  message.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac('sha1', key).update(message).digest();
+  const code = String((digest.readUInt32BE(digest[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0');
+  await go('/api/totp/activate', { body: { code } });
+  const activated = (await go('/api/admin')).json();
+  assert.equal(activated.totpSetup, null);
+  assert.equal(activated.team.find(member => member.user === panel.me).ok, true);
 });
 
 test('exclusão de conta exige OTP e mantém pedidos sem vínculo', async () => {

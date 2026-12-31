@@ -109,14 +109,15 @@ dialog{background:var(--panel);color:#fff;border:1px solid var(--field);border-r
 <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
 <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
 </defs></svg>
-<main id="auth"><div class="brand"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" pathLength="100" stroke-dasharray="70 100"/><circle cx="100" cy="100" r="70" pathLength="100" stroke-dasharray="52 100"/><circle cx="100" cy="100" r="48" pathLength="100" stroke-dasharray="80 100"/><circle cx="100" cy="100" r="26" pathLength="100" stroke-dasharray="60 100"/></svg><h1>KZ<br>CHEATS</h1><p>Painel da equipe. Acesso com verificação em duas etapas.</p></div>
-<div class="side"><form class="card" id="login"><h1>Entrar</h1>
-<div id="step1"><label>Usuário<input id="user" autocomplete="username" value="dono"></label><label>Senha<input id="pass" type="password" autocomplete="current-password"></label></div>
-<div id="step2" hidden><div id="setup" hidden><p>Abra o Google Authenticator, toque em + e leia o QR Code.</p><div id="qr"></div><p id="manual"></p></div><label>Código de 6 números<input id="otp" class="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label></div>
-<p class="err" id="err" role="alert"></p><button class="wide">Continuar</button><div id="gbtn" style="margin-top:16px"></div></form></div></main>
+<main id="auth"><div class="brand"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" pathLength="100" stroke-dasharray="70 100"/><circle cx="100" cy="100" r="70" pathLength="100" stroke-dasharray="52 100"/><circle cx="100" cy="100" r="48" pathLength="100" stroke-dasharray="80 100"/><circle cx="100" cy="100" r="26" pathLength="100" stroke-dasharray="60 100"/></svg><h1>KZ<br>CHEATS</h1><p>Painel da equipe. Acesso restrito a contas Google autorizadas.</p></div><div class="side"><section class="card" id="login"><h1>Entrar no painel</h1><p class="hint">Continue com a conta Google que recebeu acesso à equipe.</p><p class="err" id="err" role="alert"></p><div id="gbtn" style="margin-top:16px"></div><p class="hint" style="margin-top:18px">O login é validado pelo servidor. A verificação adicional é usada somente para ações sensíveis.</p></section></div></main>
 <div id="app" hidden><a class="skip" href="#content">Pular para o conteúdo</a>
 <header class="bar"><div class="logo">KZ CHEATS</div><nav aria-label="Seções do painel"><span id="mark" aria-hidden="true"></span><button type="button" data-v="home" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>Visão geral</button><button type="button" data-v="orders"><svg class="ic" aria-hidden="true"><use href="#i-orders"/></svg>Pedidos<span class="count" id="nav-n" hidden></span></button><button type="button" data-v="ads"><svg class="ic" aria-hidden="true"><use href="#i-ads"/></svg>Anúncios</button><button type="button" data-v="homecontent"><svg class="ic" aria-hidden="true"><use href="#i-homecontent"/></svg>Página inicial</button><button type="button" data-v="team"><svg class="ic" aria-hidden="true"><use href="#i-team"/></svg>Equipe</button><button type="button" data-v="pay"><svg class="ic" aria-hidden="true"><use href="#i-pay"/></svg>Pagamentos</button></nav><button id="out"><svg class="ic" aria-hidden="true"><use href="#i-out"/></svg>Sair</button></header>
 <main id="content" tabindex="-1">
+<section id="totp-setup" class="box" hidden>
+<h1 tabindex="-1">Proteja as ações do painel</h1>
+<p class="hint">Seu login com Google já está concluído. Configure o autenticador uma única vez para confirmar operações sensíveis, como alterar entregas, excluir produtos, confirmar pagamentos e mudar a equipe.</p>
+<div class="two"><div><div id="totp-qr"></div><p class="hint" id="totp-manual"></p></div><form id="totp-f"><label>Código de 6 números do autenticador<input id="totp-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><button type="submit">Ativar autenticador</button></form></div>
+</section>
 <section id="home"><div class="head"><h1 tabindex="-1">Visão geral</h1><button type="button" class="ghost" id="sync"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>Atualizar</button><a class="btn ghost" href="/" target="_blank" rel="noopener">Ver loja<span class="sr"> (abre em nova aba)</span></a></div>
 <div class="dash">
 <div class="col">
@@ -156,7 +157,7 @@ dialog{background:var(--panel);color:#fff;border:1px solid var(--field);border-r
 <script>
 const $=id=>document.getElementById(id),el=(t,p={})=>Object.assign(document.createElement(t),p);
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-let D,frames=[],colors={},cred,order;
+let D,frames=[],colors={},order;
 const toast=(text,bad)=>{const t=el('div',{className:'toast'+(bad?' bad':'')}),x=el('button',{type:'button',textContent:'×',ariaLabel:'Fechar aviso'});x.onclick=()=>t.remove();t.append(el('span',{textContent:text}),x);$('toasts').append(t);setTimeout(()=>t.remove(),bad?12000:6000)},fail=text=>toast(text,true);
 const icon=n=>{const t=el('template');t.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-'+n+'"/></svg>';return t.content.firstChild};
 // Pergunta em janela própria. Com code, devolve os 6 números; sem code, devolve true. Cancelar ou Esc devolve null.
@@ -167,21 +168,22 @@ async function post(u,b){
   try{const r=await fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),j=await r.json();if(!r.ok){say(j.error);return}return j}
   catch{say('Sem resposta do servidor. Confira sua internet e tente de novo.')}
 }
-async function enter(){
-  $('err').textContent='';const j=await post(cred?'/api/google':'/api/login',{user:$('user').value,pass:$('pass').value,credential:cred,code:$('otp').value});if(!j)return;
-  if(!j.need)return load();
-  $('step1').hidden=true;$('gbtn').hidden=true;$('step2').hidden=false;
-  if(j.need==='setup'){$('setup').hidden=false;$('qr').replaceChildren();if(window.QRCode)new QRCode($('qr'),{text:j.uri,width:180,height:180});$('manual').textContent='Sem câmera? Digite esta chave no app: '+j.secret}
-  $('otp').focus();
+async function enter(credential){
+  $('err').textContent='';
+  const result=await post('/api/google',{credential});
+  if(!result)return;
+  await load();
 }
-$('login').onsubmit=e=>{e.preventDefault();enter()};
 async function load(){
   const r=await fetch('/api/admin');if(!r.ok){if(!$('app').hidden)fail(r.status===401?'Sua sessão terminou. Recarregue a página para entrar de novo.':'Não foi possível atualizar agora.');return}D=await r.json();$('auth').hidden=true;$('app').hidden=false;
+  const setup=$('totp-setup');
+  if(D.totpSetup){setup.hidden=false;$('totp-manual').textContent='Não consegue ler o QR Code? Use esta chave manual: '+D.totpSetup.secret;$('totp-qr').replaceChildren();if(window.QRCode)new QRCode($('totp-qr'),{text:D.totpSetup.uri,width:180,height:180});}
+  else setup.hidden=true;
   overview();
   $('pick').replaceChildren(new Option('Novo anúncio',''),...D.products.map(p=>new Option(p.title,p.id)));$('pix').value=D.pix;
   $('mp-state').textContent=D.mercadoPago.ready?'Chaves configuradas. As vendas novas são pagas e confirmadas pelo Mercado Pago.':'Desligado: a loja está no Pix manual. Falta configurar no servidor: '+D.mercadoPago.missing.join(' e ')+'.';
   $('mp-hook').value=D.mercadoPago.webhook;$('mp-test').hidden=!D.mercadoPago.ready||!D.owner;
-  $('members').replaceChildren(...D.team.map(m=>{const td=el('td');if(D.owner&&!m.owner){const b=el('button',{className:'danger',textContent:'Remover',ariaLabel:'Remover '+m.user});b.onclick=async()=>{const otp=await ask('Remover '+m.user+' da equipe?','Remover');if(otp&&await post('/api/team',{email:m.user,remove:true,otp})){await load();toast('Acesso removido')}};td.append(b)}return line(m.user,m.ok?'Ativa':'Aguardando o primeiro acesso',td)}));
+  $('members').replaceChildren(...D.team.map(m=>{const td=el('td');if(D.owner&&!m.owner){const b=el('button',{className:'danger',textContent:'Remover',ariaLabel:'Remover '+m.user});b.onclick=async()=>{const otp=await ask('Remover '+m.user+' da equipe?','Remover');if(otp&&await post('/api/team',{email:m.user,remove:true,otp})){await load();toast('Acesso removido')}};td.append(b)}return line(m.user,m.ok?'Autenticador ativo':'Configuração pendente',td)}));
   for(const v of ['pay','team'])document.querySelector('[data-v='+v+']').hidden=!D.owner;
   list();fill();fillHomeSlideEditor();mark();return true
 }
@@ -298,6 +300,7 @@ $('tf').onsubmit=async e=>{e.preventDefault();const otp=await ask('Dar acesso de
 $('mp-test').onclick=async()=>{const r=await fetch('/api/payment/test',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),d=await r.json();r.ok?toast('Conectado à conta '+d.name):fail(d.error)};
 $('pixf').onsubmit=async e=>{e.preventDefault();const otp=await ask('Trocar a chave Pix?','Salvar chave');if(otp&&await post('/api/pix',{pix:$('pix').value,otp})){await load();toast('Chave Pix salva')}};
 $('out').onclick=async()=>{await post('/api/logout',{});location.reload()};
+$('totp-f').onsubmit=async e=>{e.preventDefault();const code=$('totp-code').value.trim();if(!/^[0-9]{6}$/.test(code))return fail('Digite os seis números do autenticador.');if(await post('/api/totp/activate',{code})){$('totp-code').value='';await load();toast('Autenticador ativado.')}};
 for(const b of document.querySelectorAll('nav [data-v]'))b.onclick=()=>go(b.dataset.v);
 fetch('/api/config').then(r=>r.json()).then(({google:id,catalogOnly})=>{
   if(catalogOnly){
@@ -305,5 +308,12 @@ fetch('/api/config').then(r=>r.json()).then(({google:id,catalogOnly})=>{
     return;
   }
   load();
-  if(!id)return;document.head.append(el('script',{src:'https://accounts.google.com/gsi/client',onload(){window.google.accounts.id.initialize({client_id:id,callback:r=>{cred=r.credential;enter()}});window.google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',width:380})}}))});
+  if(!id){$('err').textContent='Login Google indisponível: configure GOOGLE_CLIENT_ID no servidor.';return;}
+  const script=el('script',{src:'https://accounts.google.com/gsi/client',onload(){
+    if(!window.google?.accounts?.id){$('err').textContent='Não foi possível carregar o login do Google. Atualize a página.';return;}
+    window.google.accounts.id.initialize({client_id:id,auto_select:false,callback:r=>enter(r.credential)});
+    window.google.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'rectangular',text:'signin_with',width:380});
+  },onerror(){$('err').textContent='Não foi possível carregar o login do Google. Verifique sua conexão.'}});
+  document.head.append(script);
+}).catch(()=>$('err').textContent='Não foi possível iniciar o login. Tente atualizar a página.');
 </script></html>
