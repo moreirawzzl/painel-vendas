@@ -74,6 +74,10 @@ test('páginas carregam com JavaScript válido', async () => {
 
 test('cadastro, compra, saída e novo login', async () => {
   const go = browser('10.0.0.2'), credentials = { email: 'ana@example.com', password: randomBytes(20).toString('hex') };
+  values.set('kz:db', JSON.stringify({ secret: 'test-secret', pix: 'test-pix', orders: [], events: {},
+    admins: [{ user: 'dono', pass: 'LEGACY_ADMIN_FIXTURE', totp: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567' }],
+    products: [{ id: 'p1', title: 'Produto de exemplo', word: 'exemplo', price: 2990, delivery: 'Seu link aqui', frames: [],
+      text: '#ffffff', wordColor: '#f4c45a', bg: '#10141c', border: '#e0263e', bar: '#1f7a4d' }], homeSlides: [] }));
   await go('/api/customer/register', { body: credentials, status: 202 });
   assert.equal((await go('/api/customer/pending')).json().destination, 'a•••@example.com');
   assert.equal((await go('/api/me')).json().user, null);
@@ -90,6 +94,7 @@ test('cadastro, compra, saída e novo login', async () => {
   assert.equal((await go('/api/my-orders')).json().orders[0].code, order.code);
   const saved = values.get('kz:db');
   assert.ok(!saved.includes(credentials.password) && !saved.includes('SEGREDO-JWT') && !saved.includes(process.env.ADMIN_PASSWORD));
+  assert.ok(!saved.includes('LEGACY_ADMIN_FIXTURE'), 'legacy admin pass is removed and persisted');
   assert.ok(!values.has('kz:lock'));
 });
 
