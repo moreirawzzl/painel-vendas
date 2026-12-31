@@ -5,6 +5,13 @@
   sessionStorage.removeItem('kz:order');
   history.replaceState({ kzView: 'painel' }, '', '/');
 })();
+</script><script>
+(() => {
+  if (location.pathname !== '/painel') return;
+  sessionStorage.setItem('kz:view', 'painel');
+  sessionStorage.removeItem('kz:order');
+  history.replaceState({ kzView: 'painel' }, '', '/');
+})();
 </script><meta name="theme-color" content="#0b0507"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
