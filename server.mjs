@@ -53,7 +53,10 @@ const init = d => {
   if (d.products.length === 1 && d.products[0].title === 'Produto de exemplo') d.products = [['Pack Inferno',4990],['Pack Rubi',2990],['Kit Carmesim',3990],['Combo Vulcão',7990],['Passe VIP',9990],['Pack Noturno',1990]]
   .map(([title, price], i) => ({ id: 'demo' + i, demo: true, title, word: title.split(' ')[1], price, delivery: 'Entrega de demonstração', frames: [], text: '#ffffff', wordColor: '#e61c2b', bg: '#12070a', border: '#32141a', bar: '#e61c2b' }));
   d.homeSlides = cleanHomeSlides(d.homeSlides ?? freshHomeSlides());
-  for (const a of d.admins) { a.totp ||= secret(); delete a.pass; }
+  for (const a of d.admins) {
+    a.totp ||= secret();
+    if (Object.hasOwn(a, 'pass')) { delete a.pass; save(); }
+  }
   for (const user of owners()) if (!d.admins.some(a => a.user === user)) { d.admins.push({ user, totp: secret() }); save(); }
   return d;
 };
