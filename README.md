@@ -12,9 +12,9 @@ npm start
 ```
 
 Loja: http://localhost:3000  
-Painel administrativo: http://localhost:3000/admin
+Painel da equipe: http://localhost:3000/painel
 
-Na primeira inicialização, o terminal mostra o usuário `dono` e uma senha aleatória. Entre no painel e conclua a configuração do autenticador de dois fatores (2FA). Configure a chave Pix antes de receber pedidos.
+Entre no painel com uma conta Google previamente autorizada em `OWNER_EMAILS` ou cadastrada na equipe. O login não usa senha local nem a rota `/admin`. Na primeira entrada, configure o autenticador dentro do painel; ele será solicitado apenas em operações sensíveis. Configure a chave Pix antes de receber pedidos.
 
 ## Conta do cliente e pedidos
 
@@ -51,10 +51,10 @@ O suporte normal da loja continua no número de atendimento configurado separada
 
 1. Importe o repositório na Vercel (preset "Other").
 2. Crie um Redis (Upstash) em Storage e conecte ao projeto, o que define `KV_REST_API_URL` e `KV_REST_API_TOKEN`.
-3. Defina `ADMIN_PASSWORD` (senha do usuário `dono`, longa) e, para o login Google da equipe no painel, `GOOGLE_CLIENT_ID`. No Google Cloud, adicione o endereço do site em "Origens JavaScript autorizadas".
+3. Para o login Google da equipe no painel, defina `GOOGLE_CLIENT_ID`. No Google Cloud, adicione o domínio de produção em "Origens JavaScript autorizadas".
 4. Conecte o Descope ao projeto e ative os métodos citados em "Conta do cliente". Se usar domínio próprio, defina `SITE_ORIGIN` com o endereço oficial, por exemplo `https://sualoja.com`.
 
-Para dar acesso total ao painel a um e-mail sem escrevê-lo no código, defina `OWNER_EMAILS` (separe vários por vírgula) junto com `GOOGLE_CLIENT_ID`.
+Para conceder acesso de proprietário ao painel, defina `OWNER_EMAILS` (separe vários por vírgula) junto com `GOOGLE_CLIENT_ID`. Outros integrantes podem ser adicionados pela seção Equipe. O servidor valida o token Google e só cria uma sessão para e-mails cadastrados. O endereço `/admin` retorna 404; o painel fica em `/painel`. As rotas de API continuam protegidas por sessão no servidor — ocultar um caminho não substitui autorização.
 
 O banco na Vercel começa vazio: o conteúdo de `data/db.json` não é copiado. Localmente continua `npm start`.
 
