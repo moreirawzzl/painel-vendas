@@ -19,7 +19,7 @@ const kv = await start(async (req, res) => {
   else if (op === 'DEL') result = Number(values.delete(key));
   res.end(JSON.stringify({ result }));
 });
-let googleReturn;
+let googleReturn, descopeOAuthFailure = false;
 const descope = await start(async (req, res) => {
   const url = new URL(req.url, 'http://x'), b = await read(req);
   const json = (code, data) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
@@ -27,7 +27,11 @@ const descope = await start(async (req, res) => {
   if (url.pathname === '/v1/auth/otp/verify/email') return b.code === '123456'
     ? json(200, { sessionJwt: 'SEGREDO-JWT', refreshJwt: 'SEGREDO-JWT', user: { userId: 'U-' + b.loginId, email: b.loginId, verifiedEmail: true } })
     : json(401, { errorCode: 'E061102' });
-  if (url.pathname === '/v1/auth/oauth/authorize') { googleReturn = new URL(url.searchParams.get('redirectURL') || url.searchParams.get('redirectUrl')); return json(200, { url: 'https://accounts.example/auth' }); }
+  if (url.pathname === '/v1/auth/oauth/authorize') {
+    if (descopeOAuthFailure) return json(400, { errorCode: 'E_OAUTH_NOT_CONFIGURED', errorDescription: 'OAuth provider is not enabled' });
+    googleReturn = new URL(url.searchParams.get('redirectURL') || url.searchParams.get('redirectUrl'));
+    return json(200, { url: 'https://accounts.example/auth' });
+  }
   if (url.pathname === '/v1/auth/oauth/exchange') return json(200, { sessionJwt: 'SEGREDO-JWT', user: { userId: 'G1', email: 'bia@example.com', OAuth: { google: true } } });
   json(404, {});
 });
@@ -102,6 +106,19 @@ test('cadastro, compra, saída e novo login', async () => {
   assert.ok(!saved.includes(credentials.password) && !saved.includes('SEGREDO-JWT') && !saved.includes(process.env.ADMIN_PASSWORD));
   assert.ok(!saved.includes('LEGACY_ADMIN_FIXTURE'), 'legacy admin pass is removed and persisted');
   assert.ok(!values.has('kz:lock'));
+});
+
+test('falha ao iniciar Google informa configuração do Descope sem vazar detalhes', async () => {
+  const go = browser('10.0.0.6');
+  descopeOAuthFailure = true;
+  try {
+    const response = await go('/api/customer/google/start', { body: {}, status: 503 });
+    assert.match(response.json().error, /Google.*Descope/i);
+    assert.match(response.json().error, /Approved Domains/);
+    assert.doesNotMatch(response.text, /E_OAUTH_NOT_CONFIGURED|OAuth provider is not enabled/);
+  } finally {
+    descopeOAuthFailure = false;
+  }
 });
 
 test('retorno do Google é gravado e leva à tela do código', async () => {
