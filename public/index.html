@@ -1,4 +1,47 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KZ CHEATS</title><meta name="theme-color" content="#050608"><meta name="description" content="KZ CHEATS — confira as prévias, compre com Pix e acompanhe seus pedidos."><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KZ CHEATS</title><script>
+(() => {
+  const viewKey = 'kz:view', orderKey = 'kz:order', path = location.pathname;
+  if (path === '/loja') {
+    sessionStorage.removeItem(viewKey);
+    sessionStorage.removeItem(orderKey);
+    return;
+  }
+  if (path !== '/') return;
+  const view = sessionStorage.getItem(viewKey);
+  if (view !== 'painel') return;
+  document.documentElement.style.visibility = 'hidden';
+  const endpoint = '/painel';
+  fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' })
+    .then(response => {
+      if (!response.ok) throw new Error('view-unavailable');
+      return response.text();
+    })
+    .then(async html => {
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const next = document.importNode(parsed.documentElement, true);
+      document.replaceChild(next, document.documentElement);
+      const scripts = [...document.querySelectorAll('script')];
+      for (const oldScript of scripts) {
+        await new Promise(resolve => {
+          const script = document.createElement('script');
+          for (const attr of oldScript.attributes) script.setAttribute(attr.name, attr.value);
+          if (oldScript.src) {
+            script.onload = resolve;
+            script.onerror = resolve;
+          }
+          script.textContent = oldScript.textContent;
+          oldScript.replaceWith(script);
+          if (!oldScript.src) resolve();
+        });
+      }
+    })
+    .catch(() => {
+      sessionStorage.removeItem(viewKey);
+      sessionStorage.removeItem(orderKey);
+      document.documentElement.style.visibility = '';
+    });
+})();
+</script><meta name="theme-color" content="#050608"><meta name="description" content="KZ CHEATS — confira as prévias, compre com Pix e acompanhe seus pedidos."><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
 :root{--red:#e61c2b;--deep:#8b0000;--s:#12070a;--line:#32141a;--mut:#b8a3a6}
@@ -363,7 +406,7 @@ html.catalog .top{font-weight:600}
 </style>
 <div id="page-loader" role="status" aria-live="polite"><div class="loader-mark"><span class="loader-ring" aria-hidden="true"></span><span>KZ CHEATS</span><small style="font:500 11px Barlow,sans-serif;color:#737986;letter-spacing:0">Preparando sua experiência…</small></div></div>
 <div class="top">Fim de ano na KZ: veja a prévia antes de pagar. Suporte pelo WhatsApp.</div>
-<header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a><a id="admin-access" href="/admin" hidden>PAINEL ADMIN</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
+<header><div class="w"><a class="logo" href="#">KZ<b>CHEATS</b></a><nav><a href="#produtos">Produtos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a><a id="admin-access" href="/painel" hidden>PAINEL ADMIN</a></nav><input id="q" type="search" placeholder="Buscar produto" aria-label="Buscar produto"><button class="ghost" id="mine">Entrar / Meus pedidos</button></div></header>
 <div class="festive-marquee" aria-label="Mensagens de Natal em movimento"><div class="festive-track" aria-hidden="true"><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span><span><i>✦</i> BOAS FESTAS! <i>❄</i> QUE A MAGIA DO NATAL INVADA SEU SETUP! <i>✦</i> MUITAS VITÓRIAS E BONS MOMENTOS! <i>❄</i> A KZ CHEATS AGRADECE SUA CONFIANÇA! <i>✦</i></span></div></div>
 <section class="home-landing" aria-label="Apresentação KZ CHEATS">
  <div class="home-landing-grid">

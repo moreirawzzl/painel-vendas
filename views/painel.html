@@ -1,4 +1,11 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel KZ CHEATS</title><meta name="theme-color" content="#0b0507"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Painel KZ CHEATS</title><script>
+(() => {
+  if (location.pathname !== '/painel') return;
+  sessionStorage.setItem('kz:view', 'painel');
+  sessionStorage.removeItem('kz:order');
+  history.replaceState({ kzView: 'painel' }, '', '/');
+})();
+</script><meta name="theme-color" content="#0b0507"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
@@ -118,7 +125,7 @@ dialog{background:var(--panel);color:#fff;border:1px solid var(--field);border-r
 <p class="hint">Seu login com Google já está concluído. Configure o autenticador uma única vez para confirmar operações sensíveis, como alterar entregas, excluir produtos, confirmar pagamentos e mudar a equipe.</p>
 <div class="two"><div><div id="totp-qr"></div><p class="hint" id="totp-manual"></p></div><form id="totp-f"><label>Código de 6 números do autenticador<input id="totp-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label><button type="submit">Ativar autenticador</button></form></div>
 </section>
-<section id="home"><div class="head"><h1 tabindex="-1">Visão geral</h1><button type="button" class="ghost" id="sync"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>Atualizar</button><a class="btn ghost" href="/" target="_blank" rel="noopener">Ver loja<span class="sr"> (abre em nova aba)</span></a></div>
+<section id="home"><div class="head"><h1 tabindex="-1">Visão geral</h1><button type="button" class="ghost" id="sync"><svg class="ic" aria-hidden="true"><use href="#i-sync"/></svg>Atualizar</button><a class="btn ghost" href="/loja" target="_blank" rel="noopener">Ver loja<span class="sr"> (abre em nova aba)</span></a></div>
 <div class="dash">
 <div class="col">
 <div class="box sales"><h2>Vendas deste mês</h2><div class="num" id="month"></div><dl class="when" id="when"></dl><p class="hint" id="read"></p><div id="chart" tabindex="0" role="slider" aria-label="Vendas por dia. Use as setas para mudar o dia" aria-valuemin="1"></div></div>
