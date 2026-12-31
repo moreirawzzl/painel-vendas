@@ -1,4 +1,13 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meus pedidos | KZ CHEATS</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meus pedidos | KZ CHEATS</title><script>
+(() => {
+  if (location.pathname !== '/meus-pedidos') return;
+  sessionStorage.setItem('kz:view', 'pedidos');
+  const code = new URLSearchParams(location.search).get('pedido');
+  if (code && /^KZ-[A-F0-9]{8}$/i.test(code)) sessionStorage.setItem('kz:order', code);
+  else sessionStorage.removeItem('kz:order');
+  history.replaceState({ kzView: 'pedidos' }, '', '/');
+})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#000;color:#fff;font:16px Barlow,system-ui}a{color:inherit;text-decoration:none}
@@ -16,7 +25,7 @@ article{--c:#f4b740;background:#12070a;border:1px solid #32141a;border-left:6px 
  .steps{font-size:11px}.act>*{flex:1 1 100%;min-height:44px;text-align:center}
 }
 </style>
-<nav><a href="/">‹ Loja</a><b>KZ <i>CHEATS</i></b><a href="#" id="out">Sair</a></nav>
+<nav><a href="/loja">‹ Loja</a><b>KZ <i>CHEATS</i></b><a href="#" id="out">Sair</a></nav>
 <header><div><h1>Meus pedidos</h1><p id="sum">Carregando…</p></div></header>
 <main><div id="tabs"></div><div id="list"></div></main>
 <script>
@@ -36,12 +45,12 @@ function card(o){const paid=o.status==='pago',act=el('div',{className:'act'}),c=
   else if(o.status==='pendente'){if(o.pixKey){c.append(el('div',{className:'key',textContent:o.pixKey}));act.append(copy(o.pixKey,'Copiar chave Pix'),link('https://wa.me/5511978986345?text='+encodeURIComponent('.confirmar '+o.code),'Enviar comprovante'))}else act.append(link('https://wa.me/5511978912732','Pix indisponível, falar com o suporte'))}
   else if(paid&&o.delivery){if(/^https?:\/\//i.test(o.delivery))act.append(link(o.delivery,'Abrir entrega'));else{c.append(el('div',{className:'key',textContent:o.delivery}));act.append(copy(o.delivery,'Copiar entrega'))}}
   else if(paid)act.append(link('https://wa.me/5511978912732','Pedir entrega ao suporte'));
-  else{act.append(el('a',{className:'btn',href:'/',textContent:'Comprar de novo'}));if(mp&&o.status==='expirado')act.append(checkButton(o))}
+  else{act.append(el('a',{className:'btn',href:'/loja',textContent:'Comprar de novo'}));if(mp&&o.status==='expirado')act.append(checkButton(o))}
   c.append(act);return c}
 function render(){$('tabs').replaceChildren(...[['','Todos'],['pendente','Aguardando'],['pago','Aprovados'],['expirado','Expirados'],['estornado','Estornados']].map(([v,t])=>{const b=el('button',{textContent:t,className:v===tab?'on':''});b.onclick=()=>{tab=v;render()};return b}));
-  const l=all.filter(o=>!tab||o.status===tab);$('list').replaceChildren(...(l.length?l.map(card):[el('p',{},'Nenhum pedido aqui. ',el('a',{className:'btn',href:'/',textContent:'Ver produtos'}))]))}
-async function load(){try{const r=await fetch('/api/my-orders');if(r.status===401)return location.replace('/#entrar');if(!r.ok)throw 0;all=(await r.json()).orders;$('sum').textContent=all.length+(all.length===1?' pedido':' pedidos')+' na sua conta';render()}catch{$('sum').textContent='Não foi possível carregar. Atualize a página.'}}
-$('out').onclick=async e=>{e.preventDefault();await fetch('/api/customer/logout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});location.href='/'};
+  const l=all.filter(o=>!tab||o.status===tab);$('list').replaceChildren(...(l.length?l.map(card):[el('p',{},'Nenhum pedido aqui. ',el('a',{className:'btn',href:'/loja',textContent:'Ver produtos'}))]))}
+async function load(){try{const r=await fetch('/api/my-orders');if(r.status===401){sessionStorage.removeItem('kz:view');sessionStorage.removeItem('kz:order');return location.replace('/#entrar')}if(!r.ok)throw 0;all=(await r.json()).orders;$('sum').textContent=all.length+(all.length===1?' pedido':' pedidos')+' na sua conta';render()}catch{$('sum').textContent='Não foi possível carregar. Atualize a página.'}}
+$('out').onclick=async e=>{e.preventDefault();await fetch('/api/customer/logout',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});sessionStorage.removeItem('kz:view');sessionStorage.removeItem('kz:order');location.href='/loja'};
 fetch('/api/config').then(r=>r.json()).then(({catalogOnly})=>{
   if(catalogOnly){
     $('out').hidden=true;
@@ -49,8 +58,8 @@ fetch('/api/config').then(r=>r.json()).then(({catalogOnly})=>{
     return;
   }
   // Volta do Mercado Pago: confere o pagamento na hora, sem confiar no que vem no endereço.
-  const code=new URLSearchParams(location.search).get('pedido');
-  if(code)history.replaceState(null,'',location.pathname);
+  const code=sessionStorage.getItem('kz:order')||new URLSearchParams(location.search).get('pedido');sessionStorage.removeItem('kz:order');
+  if(code)history.replaceState(null,'','/');
   (code?check(code):Promise.resolve()).then(load);setInterval(()=>all.some(o=>o.status==='pendente')&&load(),15000);
 });
 </script></html>
