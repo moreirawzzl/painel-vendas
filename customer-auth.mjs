@@ -37,6 +37,15 @@ const fail = (status, error, extra = {}) => reply(status, { error, ...extra });
 const timeout = () => fail(410, 'A verificação expirou. Comece novamente.', { restart: true });
 const paused = () => fail(429, 'Muitas tentativas. Aguarde alguns minutos e tente novamente.');
 const unavailable = () => fail(503, 'O serviço de verificação está indisponível. Tente mais tarde.');
+const oauthUnavailable = () => fail(503, 'O login com Google não pôde ser iniciado. Verifique se Google está ativo no Descope e se o domínio deste site está em Approved Domains.');
+const providerCode = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(value) ? value : 'UNKNOWN';
+const logOAuthFailure = (stage, result) => {
+  console.error('[KZ auth] Descope OAuth failed', {
+    stage,
+    status: Number.isInteger(result?.code) ? result.code : 0,
+    errorCode: providerCode(result?.error?.errorCode)
+  });
+};
 const redirect = (hash, cookies = []) => ({
   ...reply(303, {}, [...cookies, cookie('oauth', '', 0, 'Lax')]), location: '/#' + hash
 });
@@ -116,7 +125,11 @@ export async function customerAuth({ req, url, db, body, ip, provider = identity
     }
     return reply(200, {}, cookies);
   }
-  if (!provider || !origin) return isCallback ? redirect('acesso-indisponivel') : unavailable();
+  if (!provider || !origin) {
+    if (!provider) console.error('[KZ auth] Descope não inicializado: configure DESCOPE_PROJECT_ID.');
+    if (!origin) console.error('[KZ auth] Origem OAuth ausente: configure SITE_ORIGIN ou confira o host do deployment.');
+    return isCallback ? redirect('acesso-indisponivel') : unavailable();
+  }
   const limit = (key, value, count, window) => throttled(db, key, value, count, window, now);
   const googleFailure = () => redirect('erro-google');
   if (limit('auth-ip', ip, 40, 10 * minute)) return isCallback ? googleFailure() : paused();
@@ -152,10 +165,33 @@ export async function customerAuth({ req, url, db, body, ip, provider = identity
       if (limit('google', ip, 12, 10 * minute)) return paused();
       const proof = token();
       const flow = digest(proof);
-      const result = await quick(provider.oauth.start.google(origin + callbackPath + '?flow=' + flow));
-      if (!result.ok || !result.data?.url) return unavailable();
-      const destination = new URL(result.data.url);
-      if (destination.protocol !== 'https:') return unavailable();
+      let result;
+      try {
+        result = await quick(provider.oauth.start.google(origin + callbackPath + '?flow=' + flow));
+      } catch (error) {
+        console.error('[KZ auth] Descope OAuth request error', {
+          name: error?.name === 'AbortError' ? 'AbortError' : error?.name === 'Error' ? 'Error' : 'UnknownError'
+        });
+        return oauthUnavailable();
+      }
+      if (!result?.ok) {
+        logOAuthFailure('start', result);
+        return result?.code === 429 ? paused() : oauthUnavailable();
+      }
+      if (typeof result.data?.url !== 'string') {
+        logOAuthFailure('start-no-url', result);
+        return oauthUnavailable();
+      }
+      let destination;
+      try { destination = new URL(result.data.url); }
+      catch {
+        logOAuthFailure('start-invalid-url', result);
+        return oauthUnavailable();
+      }
+      if (destination.protocol !== 'https:') {
+        logOAuthFailure('start-non-https-url', result);
+        return oauthUnavailable();
+      }
       db.googleFlows.push({ id: flow, expiresAt: now + 10 * minute });
       return reply(200, { url: destination.href }, [cookie('oauth', proof, 600, 'Lax')]);
     }
