@@ -68,6 +68,13 @@ test('páginas carregam com JavaScript válido', async () => {
   const go = browser('10.0.0.1');
   for (const p of ['/', '/painel', '/meus-pedidos'])
     for (const [, code] of (await go(p)).text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) new vm.Script(code);
+  const missing = await go('/rota-que-nao-existe', { status: 404 });
+  assert.match(missing.res.headers.get('content-type') || '', /text\/html/);
+  assert.match(missing.text, /KZ CHEATS/);
+  assert.match(missing.text, /404/);
+  for (const [, code] of missing.text.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)) new vm.Script(code);
+  const hiddenAdmin = await go('/admin', { status: 404 });
+  assert.match(hiddenAdmin.text, /KZ CHEATS/);
   const ids = readFileSync('public/index.html', 'utf8');
   for (const [, id] of ids.matchAll(/\$\('([\w-]+)'\)/g)) assert.ok(ids.includes('id="' + id + '"'), id);
 });
