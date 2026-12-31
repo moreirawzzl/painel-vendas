@@ -157,11 +157,13 @@ const run = async (req, res) => {
   };
   try {
     if (req.method === 'GET' && path === '/favicon.svg') return send(200, fs.readFileSync('public/favicon.svg'), 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
-    if (['/admin', '/admin/', '/admin.html', '/painel.html'].includes(path)) return send(404, { error: 'Não encontrado' });
     if (req.method === 'GET' && ['/', '/painel', '/loja', '/meus-pedidos'].includes(path)) {
       const file = ({ '/': 'public/index.html', '/painel': 'views/painel.html', '/loja': 'public/index.html', '/meus-pedidos': 'public/pedidos.html' })[path];
       return send(200, fs.readFileSync(file), 'text/html', path === '/painel' ? { 'x-robots-tag': 'noindex, nofollow, noarchive' } : {});
     }
+    // URLs de páginas desconhecidas recebem o 404 visual da KZ; rotas de API mantêm respostas JSON.
+    if (req.method === 'GET' && !path.startsWith('/api/'))
+      return send(404, fs.readFileSync('public/404.html', 'utf8'), 'text/html');
     if (!req.payment && limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
     // Until the store has persistent storage, serve only the built-in catalogue.
     if (catalogOnly) {

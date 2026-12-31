@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080709">
+<meta name="robots" content="noindex, nofollow">
+<title>404 — Página não encontrada | KZ CHEATS</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--red:#e61c2b;--deep:#790b18;--bg:#080709;--panel:#120b0e;--line:#35151d;--muted:#bcaeb2}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--bg)}
+body{min-height:100vh;margin:0;overflow-x:hidden;background:radial-gradient(ellipse at 50% 42%,#280b12 0,transparent 42%),linear-gradient(145deg,#080709 0%,#10090c 55%,#080709 100%);color:#fff;font:16px/1.5 Barlow,Arial,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(transparent,#000 18%,#000 80%,transparent)}
+body:after{content:"";position:fixed;inset:0;z-index:5;pointer-events:none;opacity:.13;background:repeating-linear-gradient(0deg,transparent 0 3px,#000 4px 5px)}
+a{color:inherit;text-decoration:none}
+.page{position:relative;z-index:1;min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;padding:28px clamp(20px,5vw,72px) 22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:inline-flex;align-items:center;gap:12px;font:800 27px/1 'Barlow Condensed',Impact,sans-serif;letter-spacing:.06em}
+.brand-mark{width:42px;height:42px;display:grid;place-items:center;border:1px solid #a51b2b;border-radius:10px;background:linear-gradient(145deg,#2a0b11,#10090c);box-shadow:0 0 22px #e61c2b30}
+.brand-mark svg{width:29px;height:29px}
+.brand strong{color:var(--red)}
+.top-note{color:#8e7c81;font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+main{display:grid;place-items:center;padding:52px 0}
+.content{width:min(760px,100%);text-align:center}
+.signal{display:inline-flex;align-items:center;gap:9px;margin-bottom:20px;padding:7px 12px;border:1px solid #6f1a27;border-radius:3px;background:#1d0b10;color:#ff929b;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+.signal:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red)}
+.glitch-wrap{position:relative;display:inline-block;margin:0 auto 15px}
+.error-code{position:relative;margin:0;color:#fff;font:800 clamp(110px,23vw,224px)/.78 'Barlow Condensed',Impact,sans-serif;letter-spacing:-.055em;text-shadow:0 0 24px #e61c2b40}
+.error-code:before,.error-code:after{content:attr(data-code);position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.error-code:before{color:#ff3548;transform:translate(3px,0);clip-path:inset(18% 0 64%);opacity:.8}
+.error-code:after{color:#b5a6ff;transform:translate(-3px,0);clip-path:inset(68% 0 12%);opacity:.6}
+.rule{width:min(280px,60%);height:2px;margin:27px auto 23px;background:linear-gradient(90deg,transparent,var(--red),#ff7c84,transparent);box-shadow:0 0 18px #e61c2b80}
+h1{margin:0 0 12px;font:800 clamp(27px,5vw,43px)/1.05 'Barlow Condensed',Impact,sans-serif;letter-spacing:.015em;text-transform:uppercase}
+.description{max-width:470px;margin:0 auto;color:var(--muted);font-size:16px;line-height:1.7}
+.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 22px;border:1px solid var(--red);border-radius:4px;background:linear-gradient(135deg,#f02335,#a70d1d);box-shadow:0 8px 28px #e61c2b25;color:#fff;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;transition:transform .18s,filter .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.12);box-shadow:0 12px 34px #e61c2b40}
+.btn.secondary{border-color:#54303a;background:#160d11;box-shadow:none;color:#e8dfe2}
+.btn.secondary:hover{border-color:#9b3444;background:#211016}
+.btn svg{width:17px;height:17px;flex:none}
+.terminal{display:inline-flex;align-items:center;gap:8px;margin-top:30px;color:#6f6065;font:600 11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.05em}
+.terminal b{color:#d84a58;font-weight:700}
+footer{display:flex;justify-content:space-between;align-items:center;gap:16px;color:#73666a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+footer span:last-child{color:#9f838a}
+@media(max-width:600px){.page{padding:20px 18px 18px}.top-note{display:none}main{padding:40px 0}.error-code{font-size:clamp(116px,39vw,180px)}.description{font-size:15px}.actions{flex-direction:column;align-items:stretch;width:min(340px,100%);margin:26px auto 0}.btn{width:100%}footer{justify-content:center;text-align:center}footer span:first-child{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top">
+  <a class="brand" href="/" aria-label="KZ CHEATS — página inicial">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M7 7h7v11L25 7h9L22 19l13 14h-9L14 22v11H7z" fill="#fff"/><path d="M32 7h3v26h-3z" fill="#e61c2b"/></svg></span>
+    <span>KZ <strong>CHEATS</strong></span>
+  </a>
+  <span class="top-note">SYSTEM // LOST CONNECTION</span>
+</header>
+<main>
+  <section class="content" aria-labelledby="error-title">
+    <div class="signal">Erro de navegação</div>
+    <div class="glitch-wrap" aria-hidden="true"><div class="error-code" data-code="404">404</div></div>
+    <div class="rule"></div>
+    <h1 id="error-title">Você saiu do mapa.</h1>
+    <p class="description">Essa página não foi encontrada ou mudou de endereço. Mas a partida continua — volte para a KZ e encontre o que estava procurando.</p>
+    <div class="actions">
+      <a class="btn" href="/#produtos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg>
+        Voltar para a loja
+      </a>
+      <a class="btn secondary" href="/">
+        Página inicial
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+    <div class="terminal"><span>STATUS:</span><b>404 NOT FOUND</b><span>—</span><span>RETURN TO BASE</span></div>
+  </section>
+</main>
+<footer><span>KZ CHEATS <span aria-hidden="true">/</span> GAME ON</span><span>Não é o fim da partida.</span></footer>
+</div>
+</body>
+</html>
