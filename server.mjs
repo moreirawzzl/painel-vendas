@@ -162,6 +162,9 @@ const run = async (req, res) => {
       const file = ({ '/': 'public/index.html', '/painel': 'views/painel.html', '/loja': 'public/index.html', '/meus-pedidos': 'public/pedidos.html' })[path];
       return send(200, fs.readFileSync(file), 'text/html', path === '/painel' ? { 'x-robots-tag': 'noindex, nofollow, noarchive' } : {});
     }
+    // URLs de páginas desconhecidas recebem o 404 visual da KZ; rotas de API mantêm respostas JSON.
+    if (req.method === 'GET' && !path.startsWith('/api/'))
+      return send(404, fs.readFileSync('public/404.html', 'utf8'), 'text/html');
     if (!req.payment && limit(ip + 'all', 120, 6e4)) return send(429, { error: 'Muitas requisições' });
     // Until the store has persistent storage, serve only the built-in catalogue.
     if (catalogOnly) {
