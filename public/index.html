@@ -8,15 +8,15 @@
   }
   if (path !== '/') return;
   const view = sessionStorage.getItem(viewKey);
-  if (view !== 'painel' && view !== 'pedidos') return;
+  if (view !== 'painel') return;
   document.documentElement.style.visibility = 'hidden';
-  const endpoint = view === 'painel' ? '/painel' : '/meus-pedidos';
+  const endpoint = '/painel';
   fetch(endpoint, { credentials: 'same-origin', cache: 'no-store' })
     .then(response => {
       if (!response.ok) throw new Error('view-unavailable');
       return response.text();
     })
-    .then(html => {
+    .then(async html => {
       const parsed = new DOMParser().parseFromString(html, 'text/html');
       const next = document.importNode(parsed.documentElement, true);
       document.replaceChild(next, document.documentElement);
