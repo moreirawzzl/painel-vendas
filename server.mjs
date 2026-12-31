@@ -157,7 +157,6 @@ const run = async (req, res) => {
   };
   try {
     if (req.method === 'GET' && path === '/favicon.svg') return send(200, fs.readFileSync('public/favicon.svg'), 'image/svg+xml', { 'cache-control': 'public, max-age=86400' });
-    if (['/admin', '/admin/', '/admin.html', '/painel.html'].includes(path)) return send(404, { error: 'Não encontrado' });
     if (req.method === 'GET' && ['/', '/painel', '/loja', '/meus-pedidos'].includes(path)) {
       const file = ({ '/': 'public/index.html', '/painel': 'views/painel.html', '/loja': 'public/index.html', '/meus-pedidos': 'public/pedidos.html' })[path];
       return send(200, fs.readFileSync(file), 'text/html', path === '/painel' ? { 'x-robots-tag': 'noindex, nofollow, noarchive' } : {});
