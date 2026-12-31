@@ -4,7 +4,7 @@
   if (path === '/loja') {
     sessionStorage.removeItem(viewKey);
     sessionStorage.removeItem(orderKey);
-    history.replaceState({ kzView: 'store' }, '', '/');
+    history.replaceState({ kzView: 'store' }, '', '/' + location.hash);
     return;
   }
   if (path !== '/') return;
